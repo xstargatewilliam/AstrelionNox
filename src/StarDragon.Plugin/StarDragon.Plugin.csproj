@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Caminhos desta máquina (copie local.props.example para local.props e ajuste) -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\local.props" Condition="Exists('$(MSBuildThisFileDirectory)..\..\local.props')" />
+  <PropertyGroup>
+    <!-- BepInEx IL2CPP roda em .NET 6 -->
+    <CoreTfm Condition="'$(CoreTfm)' == ''">net6.0</CoreTfm>
+    <TargetFramework>$(CoreTfm)</TargetFramework>
+    <AssemblyName>StarDragon</AssemblyName>
+    <RootNamespace>StarDragon</RootNamespace>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A pasta do jogo vem do local.props (na raiz do repositório, fora do git) ou de -p:GameDir=... -->
+    <BepInExDir Condition="'$(BepInExDir)' == ''">$(GameDir)\BepInEx</BepInExDir>
+    <PluginOutDir>$(BepInExDir)\plugins\StarDragon</PluginOutDir>
+    <CopyToGame Condition="'$(CopyToGame)' == ''">true</CopyToGame>
+  </PropertyGroup>
+
+  <!-- DLLs geradas pelo BepInEx na primeira abertura do jogo (nao sao copiadas para a saida) -->
+  <ItemGroup>
+    <Reference Include="BepInEx.Core"><HintPath>$(BepInExDir)\core\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(BepInExDir)\core\BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.Common"><HintPath>$(BepInExDir)\core\BepInEx.Unity.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BepInExDir)\core\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExDir)\core\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(BepInExDir)\interop\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem.Core"><HintPath>$(BepInExDir)\interop\Il2CppSystem.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Common"><HintPath>$(BepInExDir)\core\Il2CppInterop.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(BepInExDir)\interop\Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem"><HintPath>$(BepInExDir)\interop\Il2CppSystem.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(BepInExDir)\interop\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(BepInExDir)\interop\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(BepInExDir)\interop\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(BepInExDir)\interop\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(BepInExDir)\interop\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(BepInExDir)\interop\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(BepInExDir)\interop\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PauseSystem"><HintPath>$(BepInExDir)\interop\PauseSystem.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PhaserPort"><HintPath>$(BepInExDir)\interop\PhaserPort.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="DOTween"><HintPath>$(BepInExDir)\interop\DOTween.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="l2localization"><HintPath>$(BepInExDir)\interop\l2localization.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(BepInExDir)\interop\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sirenix.Serialization"><HintPath>$(BepInExDir)\interop\Sirenix.Serialization.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sirenix.Utilities"><HintPath>$(BepInExDir)\interop\Sirenix.Utilities.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Mathematics"><HintPath>$(BepInExDir)\interop\Unity.Mathematics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(BepInExDir)\interop\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VampireSurvivors.Runtime"><HintPath>$(BepInExDir)\interop\VampireSurvivors.Runtime.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(BepInExDir)\core\BepInEx.Core.dll')" Text="BepInEx não encontrado em '$(BepInExDir)'. Copie local.props.example para local.props e informe a pasta do jogo (GameDir)." />
+  </Target>
+
+  <!-- Depois de compilar, copia o mod e os icones para BepInEx\plugins\StarDragon -->
+  <Target Name="CopyToGamePlugins" AfterTargets="Build" Condition="'$(CopyToGame)' == 'true'">
+    <ItemGroup>
+      <ModFiles Include="$(TargetDir)StarDragon.dll;$(MSBuildThisFileDirectory)assets\*.png" />
+    </ItemGroup>
+    <MakeDir Directories="$(PluginOutDir)" />
+    <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(PluginOutDir)" SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="StarDragon instalado em $(PluginOutDir)" />
+  </Target>
+</Project>
