@@ -10,7 +10,7 @@ by **Abaddon Blackstar**
 - Não dá atributos e não causa dano direto.
 - Cria uma área em volta do personagem que **puxa os inimigos para perto**. Eles param num anel em volta dele
   (`[Atracao] ZonaSegura`), sem serem arrastados para cima do personagem.
-- **Executa** os inimigos que estiverem abaixo de X% da vida máxima.
+- **Executa** os inimigos que estiverem abaixo de X% da vida máxima. X começa em 0,01% (`[Execucao] TaxaInicial`).
 - X cresce com cada inimigo que morre dentro da área, por qualquer arma: 60% em 3.800 acúmulos, ~84% no dobro e ~94% no triplo.
 - Chefes sofrem metade do efeito e o Ceifador 1/5.
 - **Armadura:** +1 a cada 15% de taxa de execução, até +6 (`[Armadura]` no arquivo de configuração).
@@ -19,12 +19,41 @@ by **Abaddon Blackstar**
 **Evolução:** Dente nível 8 + **Orbímã** + baú → **Olho do Dragão Estelar**.
 - A área fica maior, a atração mais forte e os acúmulos contam em dobro.
 - Dois dentes-cometa orbitam o personagem, cada um com um campo próprio.
+- O Olho não tem níveis: vem pronto no nível 1.
 
 **Arcana IX – Linhagem Divina:**
 - Cada execução dá +0,5 de Vida Máx.
 - Quanto menor a vida, mais rápido os acúmulos crescem (até 2×).
 
+**Arcana XXI – Astronomia Sangrenta:**
+- A área cresce com o Magnetismo: +25% a cada 100 de Magnetismo acima de 30, até +60%.
+- Olho do Dragão Estelar: +1 dente orbitando a cada ponto de Quantidade (até +2).
+
+**Arcana VI – Sarabanda da Cura:**
+- Cada execução cura 1 PV (até 5 PV por segundo).
+
+**Arcana VIII – Groove da Floresta Louca:**
+- A cada 2 minutos, um pulso gravitacional de 2 segundos puxa os inimigos de fora da área.
+
+O Dente e o Olho aparecem na lista de armas dessas quatro cartas. Tudo pode ser ajustado ou desligado em `[Arcanas]`.
+
 Na tela, abaixo do ouro, aparece a taxa de execução atual (no coop, a de cada jogador).
+
+## Personagem: Astrelion Nox
+
+![Astrelion Nox](art/astrelion_nox_conceito.png)
+
+Um dragãozinho cósmico, feito com o sistema oficial de personagens personalizados do jogo (versão 1.17 em diante).
+O mod copia a pasta dele sozinho para `%USERPROFILE%\AppData\LocalLow\poncle\Vampire Survivors\CustomCharacters\AstrelionNox`
+na abertura do jogo. Ele aparece na seleção de personagens, já comprado.
+
+- **Atributos:** 70 de Vida Máx, Armadura 0, Magnetismo +30%, Rerrolagem 1.
+- **Começa com o Dente de Dragão Estelar.**
+- **Acúmulos 25% mais rápidos** na execução.
+- **+1 de Rerrolagem a cada 20% de execução**, até +4 (5 no total).
+- **Com o Pentagrama:** cada disparo puxa os inimigos comuns do mapa inteiro até o anel seguro (chefes e Ceifadores ficam de fora).
+
+Tudo pode ser ajustado em `[Personagem]` no arquivo de configuração. Personagens personalizados são só locais: não funcionam no modo online.
 
 ## Instalação
 

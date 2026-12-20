@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 using VampireSurvivors.Data;
@@ -60,14 +61,73 @@ namespace StarDragon
 
         public static float Stacks(IntPtr player) => _stacks.TryGetValue(player, out var n) ? n : 0;
         public static void AddStacks(IntPtr player, float n) => _stacks[player] = Stacks(player) + n;
-        internal static bool Bloodline;
+        internal static bool Bloodline, Astronomia, Sarabande, MadGroove;
+        static float _grooveClock, _grooveLeft, _healBudget, _noxPullLeft;
+        /// <summary>Astrelion Nox + Pentagrama: começa um puxão do mapa inteiro.</summary>
+        public static void StartNoxPull(float seconds) { _noxPullLeft = Mathf.Max(_noxPullLeft, seconds); Log?.LogInfo("[Dragão] Astrelion Nox: Pentagrama puxa o mapa."); }
+        static bool _loggedArcanas;
         /// <summary>Curva que desacelera: 60% com "AcumulosPara60" acúmulos, ~84% com o dobro, ~94% com o triplo; só encosta em 100% bem depois.</summary>
         public static float Rate(IntPtr player)
         {
+            float start = Mathf.Max(0f, P.StartRate.Value) / 100f;   // o item já começa em 0,01%
             float s = Stacks(player);
-            if (s <= 0) return 0;
+            if (s <= 0) return start;
             float r = 1f - Mathf.Pow(0.4f, s / Mathf.Max(1f, P.StacksFor60.Value));
+            r = Mathf.Max(r, start);
             return r >= 0.9995f ? 1f : r;
+        }
+
+        /// <summary>Texto da taxa: duas casas abaixo de 1% (0,01%), uma casa acima (18,7%).</summary>
+        public static string RateText(float r) => r * 100f < 1f ? $"{r * 100f:0.00}%" : $"{r * 100f:0.0}%";
+
+        // ------------------------------------------------------------ arcanas
+        static void ReadArcanas()
+        {
+            bool bl = false, astro = false, sara = false, groove = false;
+            try
+            {
+                var am = _gm._arcanaManager;
+                if (am != null)
+                {
+                    bl = am.HasDivineBloodline;
+                    var act = am.ActiveArcanas;
+                    if (act != null)
+                    {
+                        astro = act.Contains(ArcanaType.T21_BLOODY);
+                        sara = act.Contains(ArcanaType.T06_SARABANDE);
+                        groove = act.Contains(ArcanaType.T08_MAD_FOREST);
+                    }
+                }
+            }
+            catch { }
+            Bloodline = bl;
+            Astronomia = astro && P.AstroOn.Value;
+            Sarabande = sara && P.SarabandeOn.Value;
+            MadGroove = groove && P.GrooveOn.Value;
+            if (!_loggedArcanas && (bl || astro || sara || groove))
+            {
+                _loggedArcanas = true;
+                Log?.LogInfo($"[Dragão] arcanas com efeito no item: IX {(bl ? "sim" : "não")}, XXI {(Astronomia ? "sim" : "não")}, VI {(Sarabande ? "sim" : "não")}, VIII {(MadGroove ? "sim" : "não")}.");
+            }
+        }
+
+        /// <summary>XXI: o raio cresce com o Magnetismo acima de 30.</summary>
+        static float AstroRadiusMul(CharacterController cc)
+        {
+            if (!Astronomia || cc == null) return 1f;
+            float mag = 0;
+            try { mag = cc.PlayerStats.Magnet.GetValue(); } catch { }
+            float add = Mathf.Clamp(Mathf.Max(0f, mag - 30f) / 100f * P.AstroRadius.Value, 0f, Mathf.Max(0f, P.AstroRadiusMax.Value));
+            return 1f + add;
+        }
+
+        /// <summary>XXI: 1 Dente extra no Olho por ponto de Quantidade.</summary>
+        static int AstroExtraFangs(CharacterController cc)
+        {
+            if (!Astronomia || cc == null) return 0;
+            float amt = 0;
+            try { amt = cc.PAmount(); } catch { }
+            return Mathf.Clamp(Mathf.FloorToInt(amt + 1e-3f), 0, Mathf.Max(0, P.AstroExtraFangs.Value));
         }
 
         public static void Update()
@@ -90,6 +150,7 @@ namespace StarDragon
             {
                 _nextFind = now + 1f;
                 if (_gm == null || _gm.WasCollected) _gm = Object.FindObjectOfType<GameManager>();
+                if (Injector.Injected && _gm != null && !_gm.WasCollected) Nox.PatchData(_gm._dataManager);
                 if (!Injector.Injected && _gm != null && !_gm.WasCollected && _gm._dataManager != null) Injector.Inject(_gm._dataManager);
                 if (Injector.Injected) Injector.InjectFactories();
                 if (!_eventHooked && !_eventFailed) HookKillEvent();
@@ -109,13 +170,15 @@ namespace StarDragon
                 _runKey = _gm.Pointer;
                 _stacks.Clear(); _countedDying.Clear(); _satAngle.Clear(); _armor.Clear(); Aura.Reset(); Fx.Reset();
                 _evtTotal = _evtArea = _animArea = _execs = 0; _nextReport = now + 60f;
-                _storeChecked = false; _loggedRadius = false;
+                _storeChecked = false; _loggedRadius = false; _loggedArcanas = false;
+                _grooveClock = 0; _grooveLeft = 0; _noxPullLeft = 0; Nox.ResetRun();
             }
             if (!_storeChecked && now >= _nextFind - 0.5f) EnsureInStore();
 
             FixLevelUpCards();
-            try { Bloodline = _gm._arcanaManager != null && _gm._arcanaManager.HasDivineBloodline; } catch { Bloodline = false; }
+            ReadArcanas();
             TestMode.Update(_gm);
+            Nox.Update(_gm);
             FindOwners();
             UpdateArmor();
             UpdateHud();
@@ -123,7 +186,7 @@ namespace StarDragon
             {
                 _nextReport = now + 60f;
                 var o0 = _owners[0];
-                Log?.LogInfo($"[Dragão] nível {o0.Level}{(o0.Evolved ? " (Olho)" : "")}, raio {o0.Radius:0.00}, acúmulos {Stacks(o0.Key):0} = {Rate(o0.Key) * 100f:0.0}% | abates no jogo {_evtTotal}, na área {_evtArea}+{_animArea}, execuções {_execs}");
+                Log?.LogInfo($"[Dragão] nível {o0.Level}{(o0.Evolved ? " (Olho)" : "")}, raio {o0.Radius:0.00}, acúmulos {Stacks(o0.Key):0} = {RateText(Rate(o0.Key))} | abates no jogo {_evtTotal}, na área {_evtArea}+{_animArea}, execuções {_execs}");
             }
             Fx.Update();
             if (_owners.Count == 0) return;
@@ -204,14 +267,22 @@ namespace StarDragon
                 var rend = g != null ? g._Renderer : e.GetComponentInChildren<SpriteRenderer>();
                 if (rend != null)
                 {
-                    r = Aura.Radius(rend);
+                    float mul = AstroRadiusMul(o.Player);
+                    Aura.RadiusMul = mul;   // o desenho acompanha o raio maior da XXI
+                    r = Aura.Radius(rend) * mul;
                     o.Rend = rend;
                     if (P.TintAura.Value) Aura.Apply(rend, o.Evolved, Time.deltaTime);
                 }
             }
             catch { }
             if (r <= 0.01f) r = 1.2f * (P.AreaBase.Value + P.AreaPerLevel.Value * (o.Level - 1));
-            if (!_loggedRadius) { _loggedRadius = true; Log?.LogInfo($"Raio da área do Dragão Estelar: {r:0.00} (nível {o.Level})."); }
+            if (!_loggedRadius)
+            {
+                _loggedRadius = true;
+                float mag = 0, amt = 0;
+                try { mag = o.Player.PlayerStats.Magnet.GetValue(); amt = o.Player.PAmount(); } catch { }
+                Log?.LogInfo($"Raio da área do Dragão Estelar: {r:0.00} (nível {o.Level}; Magnetismo {mag:0.#}, Quantidade {amt:0.#}).");
+            }
             return r;
         }
 
@@ -230,10 +301,11 @@ namespace StarDragon
                 _satAngle[o.Key] = ang;
                 float orbit = o.Radius * p.SatOrbit.Value;
                 satR = o.Radius * p.SatRadius.Value;
-                sats = new Vector3[2];
-                for (int i = 0; i < 2; i++)
+                int n = 2 + AstroExtraFangs(o.Player);   // XXI: mais Dentes com Quantidade
+                sats = new Vector3[n];
+                for (int i = 0; i < n; i++)
                 {
-                    float a = (ang + i * 180f) * Mathf.Deg2Rad;
+                    float a = (ang + i * 360f / n) * Mathf.Deg2Rad;
                     var c = new Vector3(o.Pos.x + Mathf.Cos(a) * orbit, o.Pos.y + Mathf.Sin(a) * orbit, o.Pos.z);
                     sats[i] = c;
                     o.Fields.Add(new Field { O = o, C = c, R = satR, Pull = pull * p.SatPull.Value, Sat = true });
@@ -262,13 +334,33 @@ namespace StarDragon
             var enemies = _gm._stage?._spawnedEnemies;
             if (enemies == null) return;
             var p = P;
+            // VIII Mad Groove: a cada 2 min, um pulso de 2 s traz os inimigos de fora até o anel
+            bool pulse = false;
+            if (MadGroove)
+            {
+                _grooveClock += dt;
+                if (_grooveClock >= Mathf.Max(5f, p.GrooveInterval.Value))
+                {
+                    _grooveClock = 0; _grooveLeft = Mathf.Max(0.1f, p.GrooveDuration.Value);
+                    Log?.LogInfo("[Dragão] Mad Groove: pulso gravitacional.");
+                }
+                if (_grooveLeft > 0) { _grooveLeft -= dt; pulse = true; }
+            }
+            bool noxPull = false;
+            if (_noxPullLeft > 0) { _noxPullLeft -= dt; noxPull = true; }
+            _healBudget = Mathf.Min(_healBudget + dt * Mathf.Max(0f, p.SarabandePerSec.Value), Mathf.Max(1f, p.SarabandePerSec.Value));
             for (int i = 0; i < enemies.Count; i++)
             {
                 var en = enemies[i];
                 if (en == null || en.WasCollected || !en.gameObject.activeInHierarchy) continue;
                 Vector3 pos = en.transform.position;
                 var field = BestField(pos, out float bestD);
-                if (field == null) continue;
+                if (field == null)
+                {
+                    if (noxPull && !IsBoss(en)) PulsePull(en, pos, dt, p.NoxPullForce.Value);
+                    else if (pulse) PulsePull(en, pos, dt, p.GroovePull.Value);
+                    continue;
+                }
                 var best = field.O;
 
                 bool dying = false;
@@ -297,6 +389,12 @@ namespace StarDragon
                         try { best.Weapon?.AddStatsInflictedDamage(hp); } catch { }
                         // Linhagem Divina: execucao conta como retaliacao (+0,5 de Vida Max, como a arcana)
                         if (Bloodline && p.BloodlineHp.Value) { try { _gm._arcanaManager?.IncreaseBloodlineBonus(best.Player); } catch { } }
+                        // VI Sarabanda: cada execução cura; a própria carta dobra e fere quem estiver perto
+                        if (Sarabande && _healBudget >= 1f && p.SarabandeHeal.Value > 0)
+                        {
+                            _healBudget -= 1f;
+                            try { best.Player.RecoverHp(p.SarabandeHeal.Value, false, false, null, new Il2CppSystem.Nullable<WeaponType>(wt)); } catch { }
+                        }
                         bool alive = true;
                         try { alive = en.Hp > 0 && !en.IsPlayingDeathAnimation(); } catch { }
                         if (alive) { try { en.Kill(wt); } catch { } }
@@ -332,6 +430,30 @@ namespace StarDragon
             if (_countedDying.Count > 5000) _countedDying.Clear();
         }
 
+        /// <summary>Pulso da VIII: puxa o inimigo de fora da área até o anel da zona segura do dono mais perto.</summary>
+        static bool IsBoss(EnemyController en)
+        {
+            try { return en.IsBossEnemy() || IsReaper(en); } catch { return false; }
+        }
+
+        static void PulsePull(EnemyController en, Vector3 pos, float dt, float force)
+        {
+            Owner near = null; float nd = float.MaxValue;
+            foreach (var o in _owners) { float d = Vector2.Distance(pos, o.Pos); if (d < nd) { nd = d; near = o; } }
+            if (near == null) return;
+            float stopAt = Mathf.Max(0.15f, near.Radius * Mathf.Clamp01(P.SafeZone.Value));
+            if (nd <= stopAt) return;
+            float step = Mathf.Min(force * BossFactor(en) * dt, (nd - stopAt) * 0.5f);
+            var dir = ((Vector2)(near.Pos - pos)).normalized * step;
+            en.transform.position = new Vector3(pos.x + dir.x, pos.y + dir.y, pos.z);
+            try
+            {
+                var body = en.body;
+                if (body != null) { var bp = body._position; body._position = new Unity.Mathematics.float2(bp.x + dir.x, bp.y + dir.y); }
+            }
+            catch { }
+        }
+
         static float BossFactor(EnemyController en)
         {
             bool boss = false;
@@ -353,6 +475,7 @@ namespace StarDragon
         static void AddStack(Owner o)
         {
             float add = o.Evolved ? 2f : 1f;
+            add *= Nox.StackMul(o.Player); // Astrelion Nox: acúmulos 25% mais rápidos
             // Linhagem Divina: quanto menos vida, mais cada abate vale (até o dobro com a vida quase zerada)
             if (Bloodline)
             {
@@ -462,9 +585,13 @@ namespace StarDragon
                 {
                     if (t == StarDragonPlugin.Fang && !c._isNew && c._Description != null)
                     {
+                        // a informação do item fica dividida entre os níveis, como nas outras armas
+                        int lvl = 0;
+                        try { var lt = c._Level != null ? c._Level.text : ""; lvl = int.Parse(new string((lt ?? "").Where(char.IsDigit).ToArray())); } catch { }
                         string txt = c._Description.text ?? "";
                         string add = PullText();
-                        if (!txt.Contains(add)) c._Description.text = txt.TrimEnd() + " " + add;
+                        if (lvl == 2 && P.ArmorOn.Value) add += " " + ArmorText();
+                        if (!txt.Contains(PullText())) c._Description.text = txt.TrimEnd() + " " + add;
                     }
                 }
                 catch { }
@@ -476,6 +603,14 @@ namespace StarDragon
             string lang = "";
             try { lang = (I2.Loc.LocalizationManager.CurrentLanguageCode ?? "").ToLowerInvariant(); } catch { }
             return lang.StartsWith("pt") ? $"Atração aumenta em {pct}%." : $"Pull strength increases by {pct}%.";
+        }
+
+        static string ArmorText()
+        {
+            string lang = "";
+            try { lang = (I2.Loc.LocalizationManager.CurrentLanguageCode ?? "").ToLowerInvariant(); } catch { }
+            string passo = $"{P.ArmorStep.Value:0.#}";
+            return lang.StartsWith("pt") ? $"+1 de Armadura a cada {passo}% de execução." : $"+1 Armor every {passo}% execution.";
         }
 
         static LevelUpPage _levelPage;
@@ -505,7 +640,7 @@ namespace StarDragon
                 var o = _owners[i];
                 if (i > 0) txt += "  ";
                 if (_owners.Count > 1) txt += $"P{i + 1} ";
-                txt += $"{Rate(o.Key) * 100f:0.0}%";
+                txt += RateText(Rate(o.Key));
                 evo |= o.Evolved;
             }
             Hud.Update(txt, evo);

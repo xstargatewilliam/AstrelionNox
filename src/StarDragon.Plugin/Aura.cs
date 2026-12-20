@@ -47,6 +47,9 @@ namespace StarDragon
         static readonly Color FangBgArt = new Color(0.45f, 0.6f, 1f), EyeBgArt = new Color(0.75f, 0.55f, 1f);
 
         /// <summary>Raio real da área (independe de rotação ou de o desenho estar escondido).</summary>
+        /// <summary>Multiplica o desenho da área (XXI aumenta o raio com o Magnetismo).</summary>
+        public static float RadiusMul = 1f;
+
         public static float Radius(SpriteRenderer rend)
         {
             if (rend == null || rend.sprite == null) return 0;
@@ -79,7 +82,7 @@ namespace StarDragon
             if (lk.Bg != null && lk.Bg.activeSelf != visible) lk.Bg.SetActive(visible);
             if (!visible) { HideDetails(lk); Satellites(garlic, null, 0, 0); return; }
 
-            float r = Radius(garlic);
+            float r = Radius(garlic) * RadiusMul;
             Fit(lk.Main.transform, lk.MainR, garlic, r);
             if (lk.Bg != null) Fit(lk.Bg.transform, lk.BgR, garlic, r);
 

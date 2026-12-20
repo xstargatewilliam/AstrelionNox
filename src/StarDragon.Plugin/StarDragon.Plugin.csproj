@@ -58,6 +58,10 @@
     </ItemGroup>
     <MakeDir Directories="$(PluginOutDir)" />
     <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(PluginOutDir)" SkipUnchangedFiles="false" />
+    <ItemGroup>
+      <NoxFiles Include="$(MSBuildThisFileDirectory)character\AstrelionNox\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(NoxFiles)" DestinationFiles="@(NoxFiles->'$(PluginOutDir)\AstrelionNox\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
     <Message Importance="high" Text="StarDragon instalado em $(PluginOutDir)" />
   </Target>
 </Project>

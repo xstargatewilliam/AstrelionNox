@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using I2.Loc;
+using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -75,11 +76,19 @@ namespace StarDragon
             if (conv != null && data != null)
             {
                 if (conv.ContainsKey(Fang)) data[Fang] = conv[Fang];
-                if (conv.ContainsKey(Eye)) data[Eye] = conv[Eye];
+                if (conv.ContainsKey(Eye))
+                {
+                    // o Olho não tem níveis: fica só a primeira entrada (o resto vinha do Devorador de Almas)
+                    var eyeLevels = conv[Eye];
+                    if (eyeLevels != null && eyeLevels.Count > 1) eyeLevels.RemoveRange(1, eyeLevels.Count - 1);
+                    data[Eye] = eyeLevels;
+                    Log?.LogInfo($"Níveis: Dente {(conv.ContainsKey(Fang) ? conv[Fang].Count : 0)}, Olho {eyeLevels?.Count ?? 0}.");
+                }
             }
             else Log?.LogWarning("Dados convertidos indisponíveis (conv=" + (conv != null) + ", data=" + (data != null) + ").");
 
             InjectFactories();
+            AddToArcanas(dm);
             try { if (conv != null && conv.ContainsKey(Fang)) AddTerms(conv[Fang][0]); }
             catch (Exception e) { Log?.LogWarning("Nomes traduzidos: " + e.Message); }
 
@@ -133,6 +142,51 @@ namespace StarDragon
             return new JsonArray(JsonNode.Parse(o.ToJsonString())).ToJsonString();
         }
 
+        /// <summary>Põe o Dente e o Olho na lista de armas das cartas IX, XXI, VI e VIII (é a lista que a carta mostra).</summary>
+        static void AddToArcanas(DataManager dm)
+        {
+            try
+            {
+                var all = dm.AllArcanas;
+                if (all == null) { Log?.LogWarning("Arcanas: dados não encontrados."); return; }
+                int n = 0;
+                foreach (var t in new[] { ArcanaType.T09_DIVINE, ArcanaType.T21_BLOODY, ArcanaType.T06_SARABANDE, ArcanaType.T08_MAD_FOREST })
+                {
+                    if (!all.ContainsKey(t)) continue;
+                    var a = all[t];
+                    var list = a?.weapons;
+                    if (list == null) { list = new Il2CppSystem.Collections.Generic.List<Il2CppSystem.Object>(); a.weapons = list; }
+                    bool asText = list.Count > 0 && list[0] != null && list[0].GetIl2CppType().Name == "String";
+                    foreach (var w in new[] { Fang, Eye })
+                    {
+                        if (Has(list, w)) continue;
+                        list.Add(asText ? (Il2CppSystem.Object)(Il2CppSystem.String)((int)w).ToString() : BoxWeapon(w));
+                        n++;
+                    }
+                }
+                Log?.LogInfo($"Arcanas: Dente e Olho nas listas das cartas IX, XXI, VI e VIII ({n} entradas).");
+            }
+            catch (Exception e) { Log?.LogWarning("Arcanas: " + e.Message); }
+        }
+
+        static bool Has(Il2CppSystem.Collections.Generic.List<Il2CppSystem.Object> list, WeaponType w)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                var o = list[i];
+                if (o == null) continue;
+                try { if (o.ToString() == ((int)w).ToString() || o.ToString() == w.ToString()) return true; } catch { }
+            }
+            return false;
+        }
+
+        static unsafe Il2CppSystem.Object BoxWeapon(WeaponType w)
+        {
+            int v = (int)w;
+            var p = IL2CPP.il2cpp_value_box(Il2CppClassPointerStore<WeaponType>.NativeClassPtr, (IntPtr)(&v));
+            return new Il2CppSystem.Object(p);
+        }
+
         /// <summary>Faz a fábrica de armas criar a aura do Alho / Devorador de Almas para os ids novos.</summary>
         public static void InjectFactories()
         {
@@ -169,12 +223,10 @@ namespace StarDragon
                 }
             }
             Put(wd.GetLocalizedNameTerm(Fang), "Dente de Dragão Estelar", "Star Dragon Fang");
-            string passo = p.ArmorOn.Value ? $"{p.ArmorStep.Value:0.#}" : null;
+            // descrição curta, como as das outras armas; o resto aparece nas cartas de nível (Mechanics.LevelLine)
             Put(wd.GetLocalizedDescriptionTerm(Fang),
-                "Puxa os inimigos para perto. Executa quem estiver abaixo de uma % da vida, que cresce a cada abate na área." +
-                    (passo != null ? $" +1 de Armadura a cada {passo}%." : ""),
-                "Pulls enemies in. Executes those below a % of their health, which grows with every kill in the area." +
-                    (passo != null ? $" +1 Armor every {passo}%." : ""));
+                "Puxa os inimigos e executa os que estão com pouca vida. Cada abate na área aumenta a execução.",
+                "Pulls enemies in and executes those with low health. Every kill in the area raises the execution.");
             string magTerm = null;
             try { magTerm = wd.GetLocalizedNameTerm(WeaponType.MAGNET); } catch { }
             foreach (var src in LocalizationManager.Sources)
@@ -193,8 +245,8 @@ namespace StarDragon
                 src.UpdateDictionary(true);
             }
             Put(wd.GetLocalizedNameTerm(Eye), "Olho do Dragão Estelar", "Star Dragon Eye");
-            Put(wd.GetLocalizedDescriptionTerm(Eye), "Área maior e atração forte. Dois Dentes orbitam o personagem com campos gravitacionais ainda mais fortes. Cada abate nos campos vale o dobro para a execução.",
-                "Bigger area and strong pull. Two Fangs orbit the character with even stronger gravity fields. Every kill in the fields counts double for the execution.");
+            Put(wd.GetLocalizedDescriptionTerm(Eye), "Dois Dentes orbitam o personagem. Cada abate vale o dobro para a execução.",
+                "Two Fangs orbit the character. Every kill counts double for the execution.");
             Log?.LogInfo("Nomes do Dragão Estelar adicionados (" + wd.GetLocalizedNameTerm(Fang) + ").");
         }
 

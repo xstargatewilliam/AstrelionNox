@@ -1,0 +1,60 @@
+[
+  {
+    "level": 1,
+    "charName": "Astrelion",
+    "surname": "Nox",
+    "description": "Starts with the Star Dragon Fang. Execution stacks grow 25% faster. Gains Rerolls as the execution rises. With the Pentagram, every cast pulls the enemies of the whole map.",
+    "startingWeapon": "VOID",
+
+    "spriteName": "astrelionNox_01.png",
+    "walkingFrames": 6,
+    "walkFrameRate": 8,
+
+    "skins": [
+      {
+        "name": "Default",
+        "spriteName": "astrelionNox_01.png",
+        "walkingFrames": 6,
+        "walkFrameRate": 8,
+        "unlocked": true
+      }
+    ],
+
+    "maxHp":      70,
+    "regen":      0,
+    "armor":      0,
+    "moveSpeed":  1,
+
+    "power":      1,
+    "speed":      1,
+    "duration":   1,
+    "area":       1,
+
+    "cooldown":   1,
+    "amount":     0,
+    "revivals":   0,
+    "magnet":     0.3,
+
+    "luck":       1,
+    "growth":     1,
+    "greed":      1,
+    "curse":      1,
+
+    "rerolls":    1,
+    "skips":      0,
+    "banish":     0,
+
+    "price":      1,
+    "isBought":   true,
+    "bloodColor": "0x3fa9ff",
+    "autoSetBodyOffset": true,
+
+    "onEveryLevelUp": {},
+    "exWeapons": [],
+    "exAccessories": [],
+    "hiddenWeapons": [],
+    "addedArcanas": [],
+    "extraArcanas": [],
+    "addedSkillCards": []
+  }
+]

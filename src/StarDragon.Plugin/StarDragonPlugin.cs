@@ -18,7 +18,7 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "0.2.1";
+        public const string Version = "0.3.0";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
@@ -36,6 +36,15 @@ namespace StarDragon
         internal ConfigEntry<float> AreaBase, AreaPerLevel, EvoArea;
         internal ConfigEntry<int> Rarity;
         internal ConfigEntry<bool> ShowHud, TintAura, BloodlineHp;
+        // arcanas VI, VIII e XXI e taxa inicial (0.3.0)
+        internal ConfigEntry<float> StartRate, AstroRadius, AstroRadiusMax, SarabandeHeal, SarabandePerSec;
+        internal ConfigEntry<float> GrooveInterval, GrooveDuration, GroovePull;
+        internal ConfigEntry<int> AstroExtraFangs;
+        internal ConfigEntry<bool> AstroOn, SarabandeOn, GrooveOn;
+        // personagem Astrelion Nox
+        internal ConfigEntry<bool> NoxInstall, NoxFangStart;
+        internal ConfigEntry<float> NoxStackBonus, NoxRerollStep, NoxPullDuration, NoxPullForce;
+        internal ConfigEntry<int> NoxRerollMax;
 
         public override void Load()
         {
@@ -66,7 +75,26 @@ namespace StarDragon
             ShowHud = Config.Bind("Tela", "MostrarContador", true, "Mostra a taxa de execução e os acúmulos na tela durante a partida.");
             TintAura = Config.Bind("Tela", "AuraAzul", true, "Aura estelar animada (arte própria do mod; sem os PNGs, o desenho do Devorador de Almas pintado). Desligado = aura normal do Alho.");
 
+            StartRate = Config.Bind("Execucao", "TaxaInicial", 0.01f, "Taxa de execução (%) logo ao pegar o item, antes de qualquer acúmulo.");
+            AstroOn = Config.Bind("Arcanas", "AstronomiaLigada", true, "XXI - Astronomia Sangrenta: o raio cresce com o Magnetismo e a Quantidade põe mais Dentes orbitando o Olho.");
+            AstroRadius = Config.Bind("Arcanas", "AstronomiaRaioPor100Magnetismo", 0.25f, "Com a XXI: +X do raio a cada 100 de Magnetismo acima de 30 (0.25 = +25%).");
+            AstroRadiusMax = Config.Bind("Arcanas", "AstronomiaRaioMax", 0.6f, "Com a XXI: aumento máximo do raio pelo Magnetismo (0.6 = +60%).");
+            AstroExtraFangs = Config.Bind("Arcanas", "AstronomiaDentesExtras", 2, "Com a XXI: máximo de Dentes extras no Olho (1 por ponto de Quantidade).");
+            SarabandeOn = Config.Bind("Arcanas", "SarabandaLigada", true, "VI - Sarabanda da Cura: cada execução cura (a carta dobra a cura e fere quem estiver perto).");
+            SarabandeHeal = Config.Bind("Arcanas", "SarabandaCura", 1f, "Com a VI: PV curados por execução (antes de a carta dobrar).");
+            SarabandePerSec = Config.Bind("Arcanas", "SarabandaCurasPorSegundo", 5f, "Com a VI: máximo de curas por segundo.");
+            GrooveOn = Config.Bind("Arcanas", "MadGrooveLigada", true, "VIII - Mad Groove: pulso gravitacional que traz os inimigos da tela até o anel.");
+            GrooveInterval = Config.Bind("Arcanas", "MadGrooveIntervalo", 120f, "Com a VIII: segundos entre um pulso e outro.");
+            GrooveDuration = Config.Bind("Arcanas", "MadGrooveDuracao", 2f, "Com a VIII: duração do pulso, em segundos.");
+            GroovePull = Config.Bind("Arcanas", "MadGrooveForca", 6f, "Com a VIII: velocidade do puxão durante o pulso.");
             BloodlineHp = Config.Bind("Arcanas", "LinhagemDivinaVida", true, "Com a arcana IX - Linhagem Divina, cada execução dá +0,5 de Vida Máx (como os abates por retaliação da carta). O acúmulo mais rápido com vida baixa vale sempre que a carta estiver ativa.");
+            NoxInstall = Config.Bind("Personagem", "InstalarAstrelionNox", true, "Copia o Astrelion Nox para a pasta de personagens personalizados do jogo (AppData\\LocalLow\\poncle\\Vampire Survivors\\CustomCharacters).");
+            NoxFangStart = Config.Bind("Personagem", "ComecaComDente", true, "O Astrelion Nox começa com o Dente de Dragão Estelar.");
+            NoxStackBonus = Config.Bind("Personagem", "AcumulosMaisRapidos", 0.25f, "Quanto os acúmulos do Astrelion Nox crescem a mais (0,25 = 25%).");
+            NoxRerollStep = Config.Bind("Personagem", "RerrolagemACada", 20f, "+1 de Rerrolagem a cada X% de execução.");
+            NoxRerollMax = Config.Bind("Personagem", "RerrolagemMaxima", 4, "Máximo de Rerrolagem ganha pela execução (além da 1 inicial).");
+            NoxPullDuration = Config.Bind("Personagem", "PentagramaDuracao", 1.5f, "Com o Pentagrama: duração do puxão do mapa, em segundos.");
+            NoxPullForce = Config.Bind("Personagem", "PentagramaForca", 14f, "Com o Pentagrama: velocidade do puxão do mapa (chefes e Ceifadores ficam de fora).");
             Injector.Log = Log;
             Mechanics.Log = Log;
             Injector.LoadSprites(Dir);
@@ -82,6 +110,8 @@ namespace StarDragon
             catch (Exception e) { Log.LogWarning("Gancho dos dados falhou (vou injetar pela leitura periódica): " + e.Message); }
 
             Evo.Install(h);
+            Nox.Hook(h);
+            Nox.Install(Dir);
             AddComponent<StarDragonHost>();
             Log.LogInfo($"Dente de Dragão Estelar {Version} carregado (ids {(int)Fang}/{(int)Eye}).");
         }
