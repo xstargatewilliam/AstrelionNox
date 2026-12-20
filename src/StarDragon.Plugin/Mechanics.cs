@@ -64,7 +64,7 @@ namespace StarDragon
         internal static bool Bloodline, Astronomia, Sarabande, MadGroove;
         static float _grooveClock, _grooveLeft, _healBudget, _noxPullLeft, _dmgClock;
         /// <summary>Astrelion Nox + Pentagrama: começa um puxão do mapa inteiro.</summary>
-        public static void StartNoxPull(float seconds) { _noxPullLeft = Mathf.Max(_noxPullLeft, seconds); Log?.LogInfo("[Dragão] Astrelion Nox: Pentagrama puxa o mapa."); }
+        public static void StartNoxPull(float seconds) { _noxPullLeft = Mathf.Max(_noxPullLeft, seconds); Log?.LogDebug("[Dragão] Astrelion Nox: Pentagrama puxa o mapa."); }
         static bool _loggedArcanas;
         /// <summary>Curva que desacelera: 60% com "AcumulosPara60" acúmulos, ~84% com o dobro, ~94% com o triplo; só encosta em 100% bem depois.</summary>
         public static float Rate(IntPtr player)
@@ -107,7 +107,7 @@ namespace StarDragon
             if (!_loggedArcanas && (bl || astro || sara || groove))
             {
                 _loggedArcanas = true;
-                Log?.LogInfo($"[Dragão] arcanas com efeito no item: IX {(bl ? "sim" : "não")}, XXI {(Astronomia ? "sim" : "não")}, VI {(Sarabande ? "sim" : "não")}, VIII {(MadGroove ? "sim" : "não")}.");
+                Log?.LogDebug($"[Dragão] arcanas com efeito no item: IX {(bl ? "sim" : "não")}, XXI {(Astronomia ? "sim" : "não")}, VI {(Sarabande ? "sim" : "não")}, VIII {(MadGroove ? "sim" : "não")}.");
             }
         }
 
@@ -177,7 +177,6 @@ namespace StarDragon
 
             FixLevelUpCards();
             ReadArcanas();
-            TestMode.Update(_gm);
             Nox.Update(_gm);
             FindOwners();
             UpdateArmor();
@@ -186,7 +185,7 @@ namespace StarDragon
             {
                 _nextReport = now + 60f;
                 var o0 = _owners[0];
-                Log?.LogInfo($"[Dragão] nível {o0.Level}{(o0.Evolved ? " (Olho)" : "")}, raio {o0.Radius:0.00}, acúmulos {Stacks(o0.Key):0} = {RateText(Rate(o0.Key))} | abates no jogo {_evtTotal}, na área {_evtArea}+{_animArea}, execuções {_execs}");
+                Log?.LogDebug($"[Dragão] nível {o0.Level}{(o0.Evolved ? " (Olho)" : "")}, raio {o0.Radius:0.00}, acúmulos {Stacks(o0.Key):0} = {RateText(Rate(o0.Key))} | abates no jogo {_evtTotal}, na área {_evtArea}+{_animArea}, execuções {_execs}");
             }
             Breath.Update();
             Fx.Update();
@@ -225,7 +224,7 @@ namespace StarDragon
             try
             {
                 g.Player.ArmorManualIncrease = g.Player.ArmorManualIncrease + (want - g.Amount);
-                Log?.LogInfo($"[Dragão] armadura do item: {g.Amount:+0;-0;0} → {want:+0;-0;0} (armadura total {g.Player.PArmor():0.#}).");
+                Log?.LogDebug($"[Dragão] armadura do item: {g.Amount:+0;-0;0} → {want:+0;-0;0} (armadura total {g.Player.PArmor():0.#}).");
                 g.Amount = want;
             }
             catch (Exception e) { Log?.LogWarning("Armadura do Dragão Estelar: " + e.Message); }
@@ -282,7 +281,7 @@ namespace StarDragon
                 _loggedRadius = true;
                 float mag = 0, amt = 0;
                 try { mag = o.Player.PlayerStats.Magnet.GetValue(); amt = o.Player.PAmount(); } catch { }
-                Log?.LogInfo($"Raio da área do Dragão Estelar: {r:0.00} (nível {o.Level}; Magnetismo {mag:0.#}, Quantidade {amt:0.#}).");
+                Log?.LogDebug($"Raio da área do Dragão Estelar: {r:0.00} (nível {o.Level}; Magnetismo {mag:0.#}, Quantidade {amt:0.#}).");
             }
             return r;
         }
@@ -343,7 +342,7 @@ namespace StarDragon
                 if (_grooveClock >= Mathf.Max(5f, p.GrooveInterval.Value))
                 {
                     _grooveClock = 0; _grooveLeft = Mathf.Max(0.1f, p.GrooveDuration.Value);
-                    Log?.LogInfo("[Dragão] Mad Groove: pulso gravitacional.");
+                    Log?.LogDebug("[Dragão] Mad Groove: pulso gravitacional.");
                 }
                 if (_grooveLeft > 0) { _grooveLeft -= dt; pulse = true; }
             }
@@ -512,7 +511,7 @@ namespace StarDragon
             {
                 EnemyController.add_OnKilledImmediate(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<EnemyController>>(new Action<EnemyController>(OnEnemyKilled)));
                 _eventHooked = true;
-                Log?.LogInfo("Contagem de abates na área: pelo aviso de morte do jogo.");
+                Log?.LogDebug("Contagem de abates na área: pelo aviso de morte do jogo.");
             }
             catch (Exception e)
             {
@@ -568,7 +567,7 @@ namespace StarDragon
                     lf.AddToStore(StarDragonPlugin.Fang, cs[0]);
                     has = lf.DoesWeaponStoreContainWeaponType(StarDragonPlugin.Fang);
                 }
-                Log?.LogInfo($"Dente de Dragão Estelar no sorteio do level-up: {(has ? "sim" : "não")}" + (owned ? " (já está com você)" : "") + ".");
+                Log?.LogDebug($"Dente de Dragão Estelar no sorteio do level-up: {(has ? "sim" : "não")}" + (owned ? " (já está com você)" : "") + ".");
             }
             catch (Exception e) { Log?.LogWarning("Sorteio do level-up: " + e.Message); }
         }
@@ -662,6 +661,5 @@ namespace StarDragon
             Hud.Update(txt, evo);
         }
 
-        public static void OnGUI() { TestMode.OnGUI(); }
     }
 }

@@ -169,7 +169,7 @@ namespace StarDragon
                 if (bonus <= 0) return;
                 en.GetDamaged(bonus, HitVfxType.Blue, 0f, StarDragonPlugin.Breath, false);
                 try { __instance.Weapon.AddStatsInflictedDamage(Mathf.Min(bonus, hp)); } catch { }
-                if (!_loggedHit) { _loggedHit = true; Mechanics.Log?.LogInfo($"Sopro Estelar: +{bonus:0.##} de dano extra ({Mechanics.RateText(rate)} da vida máxima)."); }
+                if (!_loggedHit) { _loggedHit = true; Mechanics.Log?.LogDebug($"Sopro Estelar: +{bonus:0.##} de dano extra ({Mechanics.RateText(rate)} da vida máxima)."); }
             }
             catch { }
         }

@@ -3,7 +3,7 @@
     "level": 1,
     "charName": "Astrelion",
     "surname": "Nox",
-    "description": "Starts with the Star Dragon Fang. Execution stacks grow 25% faster. Gains Rerolls as the execution rises. With the Pentagram, every cast pulls the enemies of the whole map.",
+    "description": "Starts with the Star Dragon Fang and the Star Breath, a hidden fireball. Execution grows 25% faster and grants Rerolls. With an evolved weapon, the Pentagram pulls in the whole map.",
     "startingWeapon": "VOID",
 
     "spriteName": "astrelionNox_01.png",

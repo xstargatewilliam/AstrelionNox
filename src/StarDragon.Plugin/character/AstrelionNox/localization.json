@@ -3,12 +3,12 @@
     "prefix": "",
     "charName": "Astrelion",
     "surname": "Nox",
-    "description": "Starts with the Star Dragon Fang. Execution stacks grow 25% faster. Gains Rerolls as the execution rises. With the Pentagram, every cast pulls the enemies of the whole map."
+    "description": "Starts with the Star Dragon Fang and the Star Breath, a hidden fireball. Execution grows 25% faster and grants Rerolls. With an evolved weapon, the Pentagram pulls in the whole map."
   },
   "pt-BR": {
     "prefix": "",
     "charName": "Astrelion",
     "surname": "Nox",
-    "description": "Começa com o Dente de Dragão Estelar. Os acúmulos de execução crescem 25% mais rápido. Ganha Rerrolagem conforme a execução sobe. Com o Pentagrama, cada disparo puxa os inimigos do mapa inteiro."
+    "description": "Começa com o Dente de Dragão Estelar e o Sopro Estelar, uma bola de fogo escondida. A execução cresce 25% mais rápido e dá Rerrolagem. Com uma arma evoluída, o Pentagrama puxa o mapa inteiro."
   }
 }

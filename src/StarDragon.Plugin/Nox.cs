@@ -38,7 +38,7 @@ namespace StarDragon
         {
             try
             {
-                if (!P.NoxInstall.Value) { Mechanics.Log?.LogInfo("Astrelion Nox: instalação desligada no arquivo de configuração."); return; }
+                if (!P.NoxInstall.Value) { Mechanics.Log?.LogDebug("Astrelion Nox: instalação desligada no arquivo de configuração."); return; }
                 string src = Path.Combine(pluginDir, Folder);
                 if (!Directory.Exists(src)) { Mechanics.Log?.LogWarning("Astrelion Nox: pasta do personagem não encontrada em " + src); return; }
                 string dst = Path.Combine(Application.persistentDataPath, "CustomCharacters", Folder);
@@ -69,15 +69,11 @@ namespace StarDragon
         // ------------------------------------------------------------ gancho do Pentagrama
         public static void Hook(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(PentagramWeapon), "FirePentagram");
-                if (m == null) { Mechanics.Log?.LogWarning("Astrelion Nox: PentagramWeapon.FirePentagram não encontrado."); return; }
-                h.Patch(m, postfix: new HarmonyMethod(typeof(Nox), nameof(AfterPentagram)));
-            }
-            catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: gancho do Pentagrama falhou: " + e.Message); }
+            // Pentagrama comum: só puxa o mapa se o Dente já virou Olho. Lua Deslumbrante (Pentagrama evoluído): sempre.
+            TryPatch(h, typeof(PentagramWeapon), "FirePentagram", nameof(AfterPentagram), false);
+            TryPatch(h, typeof(SireWeapon), "FireSire", nameof(AfterGorgeousMoon), false);
 
-            // tela de seleção: dados com o Dente antes de montar o quadro, e o ícone do Dente no quadro e no painel
+            // tela de seleção: descobre qual quadro é o do Nox e põe o ícone do Dente no quadro e no painel
             TryPatch(h, typeof(CharacterItemUI), "SetData", nameof(BeforeItemSetData), true);
             TryPatch(h, typeof(CharacterItemUI), "SetWeaponIconSprite", nameof(AfterItemIcon), false);
             try
@@ -129,7 +125,18 @@ namespace StarDragon
             try
             {
                 var cc = __instance?.Owner;
-                if (cc == null || !Is(cc)) return;
+                if (cc == null || !P.NoxPullOn.Value || !Is(cc) || !Has(cc, StarDragonPlugin.Eye)) return;
+                Mechanics.StartNoxPull(Mathf.Max(0.1f, P.NoxPullDuration.Value));
+            }
+            catch { }
+        }
+
+        static void AfterGorgeousMoon(SireWeapon __instance)
+        {
+            try
+            {
+                var cc = __instance?.Owner;
+                if (cc == null || !P.NoxPullOn.Value || !Is(cc)) return;
                 Mechanics.StartNoxPull(Mathf.Max(0.1f, P.NoxPullDuration.Value));
             }
             catch { }
@@ -148,7 +155,7 @@ namespace StarDragon
             }
             catch { }
             _isNox[cc.Pointer] = v;
-            if (v) Mechanics.Log?.LogInfo("Astrelion Nox em jogo.");
+            if (v) Mechanics.Log?.LogDebug("Astrelion Nox em jogo.");
             return v;
         }
 
@@ -174,7 +181,7 @@ namespace StarDragon
                     if (!IsNoxData(d)) continue;
                     // só anota quem é o Nox; os dados ficam como o jogo carregou (arma inicial VOID) e o mod
                     // entrega o Dente no começo da partida, sem arriscar a tela de seleção com uma arma que o jogo não conhece
-                    if (_noxTypes.Add(kv.Key)) Mechanics.Log?.LogInfo($"Astrelion Nox: personagem {kv.Key} na seleção.");
+                    if (_noxTypes.Add(kv.Key)) Mechanics.Log?.LogDebug($"Astrelion Nox: personagem {kv.Key} na seleção.");
                 }
             }
             catch (Exception e) { if (!_loggedData) { _loggedData = true; Mechanics.Log?.LogWarning("Astrelion Nox: dados: " + e.Message); } }
@@ -211,7 +218,7 @@ namespace StarDragon
             {
                 if (Has(cc, StarDragonPlugin.Fang) || Has(cc, StarDragonPlugin.Eye)) return;
                 gm._weaponsFacade.AddWeapon(StarDragonPlugin.Fang, cc, true);
-                Mechanics.Log?.LogInfo("Astrelion Nox: Dente adicionado no começo da partida.");
+                Mechanics.Log?.LogDebug("Astrelion Nox: Dente adicionado no começo da partida.");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: não consegui dar o Dente: " + e.Message); }
         }
@@ -225,7 +232,7 @@ namespace StarDragon
             try
             {
                 gm._weaponsFacade.AddHiddenWeapon(StarDragonPlugin.Breath, cc, false, false);
-                Mechanics.Log?.LogInfo("Astrelion Nox: Sopro Estelar (bola de fogo escondida) ativo.");
+                Mechanics.Log?.LogDebug("Astrelion Nox: Sopro Estelar (bola de fogo escondida) ativo.");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: Sopro Estelar: " + e.Message); }
         }
@@ -243,7 +250,7 @@ namespace StarDragon
                 float need = gm.LevelUpFactory.XpRequiredToLevelUp - cc.Xp + 0.01f;
                 if (need <= 0) return;
                 gm.AddPlayerXp(need, XPMultiplierMode.IgnoreAll);
-                Mechanics.Log?.LogInfo("Astrelion Nox: 1 nível de graça no começo da partida.");
+                Mechanics.Log?.LogDebug("Astrelion Nox: 1 nível de graça no começo da partida.");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: nível inicial: " + e.Message); }
         }
@@ -267,7 +274,7 @@ namespace StarDragon
                 var r = cc.PlayerStats.ReRolls;
                 r.Val = r.Val + (target - given);
                 _rerollsGiven[cc.Pointer] = target;
-                Mechanics.Log?.LogInfo($"Astrelion Nox: +{target - given} Rerrolagem (execução {Mechanics.RateText(Mechanics.Rate(cc.Pointer))}, {target}/{P.NoxRerollMax.Value}).");
+                Mechanics.Log?.LogDebug($"Astrelion Nox: +{target - given} Rerrolagem (execução {Mechanics.RateText(Mechanics.Rate(cc.Pointer))}, {target}/{P.NoxRerollMax.Value}).");
             }
             catch (Exception e) { _rerollsGiven[cc.Pointer] = target; Mechanics.Log?.LogWarning("Astrelion Nox: Rerrolagem: " + e.Message); }
         }

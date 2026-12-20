@@ -1,110 +1,120 @@
 # StarDragon — Dente de Dragão Estelar
 
-Mod para **Vampire Survivors** (BepInEx 6 IL2CPP) que adiciona uma arma nova: o **Dente de Dragão Estelar**.
-Ele evolui para o **Olho do Dragão Estelar**.
-
-by **Abaddon Blackstar**
-
-## O que o item faz
-
-- Não dá atributos e não causa dano direto.
-- Cria uma área em volta do personagem que **puxa os inimigos para perto**. Eles param num anel em volta dele
-  (`[Atracao] ZonaSegura`), sem serem arrastados para cima do personagem.
-- **Executa** os inimigos que estiverem abaixo de X% da vida máxima. X começa em 0,01% (`[Execucao] TaxaInicial`).
-- X cresce com cada inimigo que morre dentro da área, por qualquer arma: 60% em 3.800 acúmulos, ~84% no dobro e ~94% no triplo.
-- **Dano:** a cada segundo, cada inimigo na área perde a % de execução atual da vida máxima dele (0,01% de 100 de vida = 0,01 de dano). Ajustável em `[Dano]`.
-- Chefes sofrem metade do efeito e o Ceifador 1/5.
-- **Armadura:** +1 a cada 15% de taxa de execução, até +6 (`[Armadura]` no arquivo de configuração).
-- É fraco no começo de propósito: precisa ser pego cedo para acumular.
-
-**Evolução:** Dente nível 8 + **Orbímã** + baú → **Olho do Dragão Estelar**.
-- A área fica maior, a atração mais forte e os acúmulos contam em dobro.
-- Dois dentes-cometa orbitam o personagem, cada um com um campo próprio.
-- O Olho não tem níveis: vem pronto no nível 1.
-
-**Arcana IX – Linhagem Divina:**
-- Cada execução dá +0,5 de Vida Máx.
-- Quanto menor a vida, mais rápido os acúmulos crescem (até 2×).
-
-**Arcana XXI – Astronomia Sangrenta:**
-- A área cresce com o Magnetismo: +25% a cada 100 de Magnetismo acima de 30, até +60%.
-- Olho do Dragão Estelar: +1 dente orbitando a cada ponto de Quantidade (até +2).
-
-**Arcana VI – Sarabanda da Cura:**
-- Cada execução cura 1 PV (até 5 PV por segundo).
-
-**Arcana VIII – Groove da Floresta Louca:**
-- A cada 2 minutos, um pulso gravitacional de 2 segundos puxa os inimigos de fora da área.
-
-O Dente e o Olho aparecem na lista de armas dessas quatro cartas. Tudo pode ser ajustado ou desligado em `[Arcanas]`.
-
-Na tela, abaixo do ouro, aparece a taxa de execução atual (no coop, a de cada jogador).
-
-## Personagem: Astrelion Nox
-
 ![Astrelion Nox](art/astrelion_nox_conceito.png)
 
-Um dragãozinho cósmico, feito com o sistema oficial de personagens personalizados do jogo (versão 1.17 em diante).
-O mod copia a pasta dele sozinho para `%USERPROFILE%\AppData\LocalLow\poncle\Vampire Survivors\CustomCharacters\AstrelionNox`
-na abertura do jogo. Ele aparece na seleção de personagens, já comprado.
+Mod para **Vampire Survivors** que adiciona uma arma nova, o **Dente de Dragão Estelar**, sua evolução, o **Olho do Dragão Estelar**, e um personagem novo, o **Astrelion Nox**.
 
-- **Atributos:** 70 de Vida Máx, Armadura 0, Magnetismo +30%, Rerrolagem 1.
-- **Começa com o Dente de Dragão Estelar.**
-- **Sopro Estelar:** uma bola de fogo azul escondida (Varinha de Fogo com 1 só bola, sem ocupar espaço de arma). Cada acerto dá dano extra igual à % de execução da vida máxima do alvo. Funciona mesmo sem o Dente.
-- **Ganha 1 nível logo no começo da partida**, para escolher uma arma de dano (o Dente sozinho não mata).
-- **Acúmulos 25% mais rápidos** na execução.
-- **+1 de Rerrolagem a cada 20% de execução**, até +4 (5 no total).
-- **Com o Pentagrama:** cada disparo puxa os inimigos comuns do mapa inteiro até o anel seguro (chefes e Ceifadores ficam de fora).
+Por **Abaddon Blackstar**. *English below.*
 
-Tudo pode ser ajustado em `[Personagem]` no arquivo de configuração. Personagens personalizados são só locais: não funcionam no modo online.
+## Dente de Dragão Estelar
+
+Uma arma diferente das outras: ela não mata sozinha, ela prepara o terreno.
+
+- Cria uma área em volta do personagem que **puxa os inimigos** até um anel à sua volta, sem jogá-los em cima dele.
+- **Executa** na hora qualquer inimigo dentro da área que esteja abaixo de uma % da vida máxima.
+- Essa % (a **execução**) começa em 0,01% e cresce a cada inimigo que morre dentro da área, por qualquer arma: cerca de 60% depois de 3.800 abates, 84% no dobro e 94% no triplo.
+- A cada segundo, os inimigos na área perdem a % de execução da vida máxima deles.
+- **Armadura:** +1 a cada 15% de execução, até +6.
+- Chefes sentem metade do efeito, e o Ceifador, 1/5.
+- A execução atual aparece na tela, abaixo do ouro.
+
+Começa fraco de propósito: quanto mais cedo você pega, mais ele acumula.
+
+### Evolução: Olho do Dragão Estelar
+
+**Dente nível 8 + Orbímã + baú.**
+
+- Área maior e atração mais forte.
+- Dois Dentes orbitam o personagem, cada um com seu próprio campo de atração.
+- Cada abate vale o dobro para a execução.
+
+### Arcanas
+
+O Dente e o Olho aparecem nas cartas destas arcanas:
+
+- **IX – Linhagem Divina:** cada execução dá +0,5 de Vida Máx, e quanto menor a vida, mais rápido a execução cresce (até 2×).
+- **XXI – Astronomia Sangrenta:** a área cresce com o Magnetismo (até +60%), e cada ponto de Quantidade põe mais um Dente orbitando o Olho (até +2).
+- **VI – Sarabanda da Cura:** cada execução cura 1 PV.
+- **VIII – Mad Groove:** a cada 2 minutos, um pulso gravitacional puxa os inimigos de fora da área.
+
+## Astrelion Nox
+
+Um dragão cósmico que nasceu para usar o Dente. Ele aparece na seleção de personagens, já liberado.
+
+- **Atributos:** 70 de Vida Máx, Magnetismo +30%, 1 Rerrolagem.
+- **Começa com o Dente de Dragão Estelar** e ganha 1 nível logo no começo da partida, para escolher uma arma.
+- **Sopro Estelar:** uma bola de fogo azul escondida, que não ocupa espaço de arma. Cada acerto causa dano extra igual à % de execução da vida máxima do alvo.
+- **Execução 25% mais rápida.**
+- **+1 Rerrolagem a cada 20% de execução**, até 5 no total.
+- **Com o Pentagrama:** depois que o Dente vira Olho, ou que o Pentagrama vira Lua Deslumbrante, cada disparo puxa os inimigos do mapa inteiro até o anel (chefes ficam de fora).
+
+Personagens personalizados funcionam só no modo local.
+
+## Requisitos
+
+- **Vampire Survivors 1.17** ou mais novo (PC).
+- **BepInEx 6 IL2CPP**, build **be.794** ou mais nova. Builds anteriores não abrem o jogo a partir da versão 1.17.
 
 ## Instalação
 
-1. Instale o **BepInEx 6 (IL2CPP)** no Vampire Survivors e abra o jogo uma vez, para ele gerar as pastas.
-2. Copie a pasta `StarDragon` (com `StarDragon.dll` e os PNGs) para `Vampire Survivors\BepInEx\plugins\`.
-3. Abra o jogo. O item aparece no level-up como qualquer arma.
+1. Instale o BepInEx 6 IL2CPP na pasta do jogo e abra o jogo uma vez, para ele criar as pastas.
+2. Copie a pasta `StarDragon` para `Vampire Survivors\BepInEx\plugins\`.
+3. Abra o jogo. O Dente aparece no level-up como qualquer arma, e o Astrelion Nox, na seleção de personagens.
 
-Faça backup do save antes de testar. As configurações ficam em `BepInEx\config\abaddon.stardragon.cfg`.
+Na primeira abertura, o mod copia o Astrelion Nox para a pasta de personagens personalizados do jogo (`%USERPROFILE%\AppData\LocalLow\poncle\Vampire Survivors\CustomCharacters\AstrelionNox`).
 
-## Modo de teste
+**Para desinstalar:** apague `BepInEx\plugins\StarDragon` e a pasta `AstrelionNox` acima. O save continua funcionando normalmente, porque o mod não grava os itens dele na sua coleção.
 
-Começa desligado. **Ctrl+F10** liga e desliga.
+## Configuração
 
-| Tecla | O que faz |
+Depois da primeira abertura, as opções ficam em `BepInEx\config\abaddon.stardragon.cfg`.
+
+| Seção | Opções |
 |---|---|
-| F5 | invencível |
-| F6 | Dente +1 nível |
-| Shift+F6 | +500 acúmulos |
-| F7 | dá o Orbímã |
-| F11 | baú ao lado do personagem |
+| `Geral` | ligar ou desligar o Dente, raridade no level-up, taxa na tela, aura estelar |
+| `Execucao` | quantos abates levam a execução a 60% |
+| `Dano` | ligar ou desligar o dano por segundo e o multiplicador |
+| `Armadura` | ligar ou desligar, % por ponto e máximo |
+| `Arcanas` | ligar ou desligar o efeito de cada arcana |
+| `AstrelionNox` | instalar o personagem, nível inicial, Sopro Estelar e puxão do Pentagrama |
 
-## Compilar
+---
+
+## English
+
+A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, its evolution, the **Star Dragon Eye**, and a new character, **Astrelion Nox**. The mod is fully translated: in-game texts follow the game's language (Portuguese or English).
+
+**Star Dragon Fang**
+- Pulls nearby enemies into a ring around you and **instantly executes** any enemy in the area below a % of its max health.
+- The execution % starts at 0.01% and grows with every enemy that dies inside the area, from any weapon (about 60% after 3,800 kills).
+- Enemies in the area lose the execution % of their max health every second.
+- +1 Armor for every 15% of execution (up to +6). Bosses take half the effect; the Reaper, 1/5.
+- **Evolves** into the **Star Dragon Eye** with **Attractorb** at level 8: bigger area, two orbiting Fangs, and kills count double.
+- **Arcanas** IX, XXI, VI and VIII have their own bonuses with the Fang.
+
+**Astrelion Nox**
+- 70 Max Health, +30% Magnet, 1 Reroll.
+- Starts with the Fang, gains 1 level at the start of the run, and has a hidden blue fireball (Star Breath) whose damage grows with the execution.
+- Execution grows 25% faster, +1 Reroll every 20% of execution, and once the Fang becomes the Eye, or the Pentagram becomes Gorgeous Moon, every Pentagram cast pulls in the enemies of the whole map.
+- Custom characters are local only.
+
+**Requirements:** Vampire Survivors 1.17+ (PC) and BepInEx 6 IL2CPP build be.794 or newer.
+
+**Install:** copy the `StarDragon` folder into `Vampire Survivors\BepInEx\plugins\` and start the game. Options are in `BepInEx\config\abaddon.stardragon.cfg`.
+
+**Uninstall:** delete `BepInEx\plugins\StarDragon` and `%USERPROFILE%\AppData\LocalLow\poncle\Vampire Survivors\CustomCharacters\AstrelionNox`. Your save is not affected.
+
+---
+
+## Para desenvolvedores
 
 Requer o .NET SDK 6 ou mais novo e o jogo com o BepInEx já instalado (as referências vêm de `BepInEx\core` e `BepInEx\interop`).
 
 1. Copie `local.props.example` para `local.props` e ponha a pasta do jogo em `GameDir`.
-2. Rode:
+2. Rode `dotnet build src/StarDragon.Plugin -c Release`.
 
-   ```
-   dotnet build src/StarDragon.Plugin -c Release
-   ```
-
-Por padrão a dll e os PNGs são copiados para `BepInEx\plugins\StarDragon`. Para só compilar, use `-p:CopyToGame=false`.
+A compilação copia o mod para `BepInEx\plugins\StarDragon`. Para só compilar, use `-p:CopyToGame=false`.
 
 ## Arte
 
-Toda a arte é original do mod.
-- `art/originais`: os desenhos em alta resolução.
-- `src/StarDragon.Plugin/assets`: as versões reduzidas para a grade de pixel art, geradas por `tools/reduzir_arte.py`.
-
-Se algum PNG da área ou dos efeitos faltar, o mod volta ao desenho do Devorador de Almas pintado.
-
-| Arquivo | Uso |
-|---|---|
-| `dente_dragao_estelar.png`, `olho_dragao_estelar.png` | ícones (16×16, tamanho nativo do jogo) |
-| `area_anel.png` | anel da área (128×128) |
-| `area_fundo.png` | galáxia de fundo, em cinza, pintada no código (128×128) |
-| `olho_moldura.png` | anel dourado do Olho e anel de impacto da execução do Olho (128×128) |
-| `cometa.png` | dentes que orbitam o Olho (32×48) |
-| `estrela.png`, `estrela_dourada.png`, `estrela_branca.png` | estrela da execução e estrelas do Olho (16×16) |
-| `brilho.png` | brilho do impacto (64×64) |
+Toda a arte do mod é original: ícones, aura, efeitos, o Astrelion Nox e a arte conceitual. O Sopro Estelar usa o desenho da Varinha de Fogo do próprio jogo, recolorido de azul durante a partida (nenhum arquivo do jogo vai junto com o mod). Os desenhos em alta resolução ficam em `art/`.

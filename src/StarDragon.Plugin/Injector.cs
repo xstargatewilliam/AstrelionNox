@@ -90,7 +90,7 @@ namespace StarDragon
                     var bl = conv[Breath];
                     if (bl != null && bl.Count > 1) bl.RemoveRange(1, bl.Count - 1); // só 1 nível: 1 bola de fogo
                     data[Breath] = bl;
-                    Log?.LogInfo("Sopro Estelar (bola de fogo do Astrelion Nox) adicionado.");
+                    Log?.LogDebug("Sopro Estelar (bola de fogo do Astrelion Nox) adicionado.");
                 }
                 if (conv.ContainsKey(Eye))
                 {
@@ -98,7 +98,7 @@ namespace StarDragon
                     var eyeLevels = conv[Eye];
                     if (eyeLevels != null && eyeLevels.Count > 1) eyeLevels.RemoveRange(1, eyeLevels.Count - 1);
                     data[Eye] = eyeLevels;
-                    Log?.LogInfo($"Níveis: Dente {(conv.ContainsKey(Fang) ? conv[Fang].Count : 0)}, Olho {eyeLevels?.Count ?? 0}.");
+                    Log?.LogDebug($"Níveis: Dente {(conv.ContainsKey(Fang) ? conv[Fang].Count : 0)}, Olho {eyeLevels?.Count ?? 0}.");
                 }
             }
             else Log?.LogWarning("Dados convertidos indisponíveis (conv=" + (conv != null) + ", data=" + (data != null) + ").");
@@ -109,7 +109,7 @@ namespace StarDragon
             catch (Exception e) { Log?.LogWarning("Nomes traduzidos: " + e.Message); }
 
             Injected = true;
-            Log?.LogInfo("Dente/Olho do Dragão Estelar adicionados aos dados do jogo.");
+            Log?.LogDebug("Dente/Olho do Dragão Estelar adicionados aos dados do jogo.");
         }
 
         static JsonObject First(string arr, out JsonArray a)
@@ -196,7 +196,7 @@ namespace StarDragon
                         n++;
                     }
                 }
-                Log?.LogInfo($"Arcanas: Dente e Olho nas listas das cartas IX, XXI, VI e VIII ({n} entradas).");
+                Log?.LogDebug($"Arcanas: Dente e Olho nas listas das cartas IX, XXI, VI e VIII ({n} entradas).");
             }
             catch (Exception e) { Log?.LogWarning("Arcanas: " + e.Message); }
         }
@@ -232,7 +232,7 @@ namespace StarDragon
                 if (w.ContainsKey(WeaponType.GARLIC) && !w.ContainsKey(Eye)) { w[Eye] = w[WeaponType.GARLIC]; n++; }
                 if (w.ContainsKey(WeaponType.FIREBALL) && !w.ContainsKey(Breath)) { w[Breath] = w[WeaponType.FIREBALL]; n++; }
             }
-            if (n > 0) Log?.LogInfo($"Fábrica de armas: {n} entradas do Dragão Estelar.");
+            if (n > 0) Log?.LogDebug($"Fábrica de armas: {n} entradas do Dragão Estelar.");
         }
 
         // ------------------------------------------------------------ nomes (I2 Localization)
@@ -280,11 +280,11 @@ namespace StarDragon
             Put(wd.GetLocalizedNameTerm(Eye), "Olho do Dragão Estelar", "Star Dragon Eye");
             Put(wd.GetLocalizedDescriptionTerm(Eye), "Dois Dentes orbitam o personagem. Cada abate vale o dobro para a execução.",
                 "Two Fangs orbit the character. Every kill counts double for the execution.");
-            Log?.LogInfo("Nomes do Dragão Estelar adicionados (" + wd.GetLocalizedNameTerm(Fang) + ").");
+            Log?.LogDebug("Nomes do Dragão Estelar adicionados (" + wd.GetLocalizedNameTerm(Fang) + ").");
         }
 
         // ------------------------------------------------------------ icones
-        static bool _spritesTried, _spritesRegistered, _regFailed;
+        static bool _spritesRegistered, _regFailed;
 
         static string _dir, _refTex = "tps_lossless_icons", _refFrame = "Garlic.png";
         static byte[] _fangPx, _eyePx;
@@ -385,7 +385,7 @@ namespace StarDragon
                 FangSprite = Make(_fangPx, _fw, _fh, "dente_dragao_estelar", _ppu);
                 if (_eyePx != null) EyeSprite = Make(_eyePx, _ew, _eh, "olho_dragao_estelar", 1.2f * refPpu * Mathf.Max(_ew, _eh) / Mathf.Max(1f, refSize)); // o desenho do Olho ocupa o quadro todo: um pouco menor
                 _forceRegister = true;
-                Log?.LogInfo($"Ícones do Dragão Estelar criados (ppu {_ppu:0.#}, referência {(reference != null ? reference.name + " " + refSize + "px ppu " + refPpu : "padrão 16px")}).");
+                Log?.LogDebug($"Ícones do Dragão Estelar criados (ppu {_ppu:0.#}, referência {(reference != null ? reference.name + " " + refSize + "px ppu " + refPpu : "padrão 16px")}).");
             }
             if (FangSprite == null || _regFailed) return;
             try
@@ -396,7 +396,7 @@ namespace StarDragon
                 _forceRegister = false;
                 Register(FangFrame, FangSprite);
                 Register(EyeFrame, EyeSprite ?? FangSprite);
-                if (!_spritesRegistered) Log?.LogInfo("Ícones do Dragão Estelar registrados.");
+                if (!_spritesRegistered) Log?.LogDebug("Ícones do Dragão Estelar registrados.");
                 _spritesRegistered = true;
             }
             catch (Exception e) { Log?.LogWarning("Registrar ícones: " + e.Message); _regFailed = true; }

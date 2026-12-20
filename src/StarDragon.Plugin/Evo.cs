@@ -62,7 +62,7 @@ namespace StarDragon
                 string list = "";
                 for (int i = 0; i < __result.Count; i++) { var pr = __result[i]; if (pr != null) list += $"{pr.prizeType}:{pr.prizeWeapon} "; }
                 bool magnet = HasMagnet(c);
-                Mechanics.Log?.LogInfo($"Baú: prêmios [{list.Trim()}] | Dente nível 8={fang != null}, Orbímã={magnet}");
+                Mechanics.Log?.LogDebug($"Baú: prêmios [{list.Trim()}] | Dente nível 8={fang != null}, Orbímã={magnet}");
                 if (fang == null || !magnet) return;
                 for (int i = 0; i < __result.Count; i++) if (__result[i] != null && __result[i].prizeWeapon == StarDragonPlugin.Eye) return;
                 var pair = new VampireSurvivors.TreasurePrizeTypePair();
@@ -71,7 +71,7 @@ namespace StarDragon
                 pair.Level = 1;
                 if (__result.Count > 0) __result[0] = pair; else __result.Add(pair);
                 _pendingEvo = c.Pointer;
-                Mechanics.Log?.LogInfo("Baú: Olho do Dragão Estelar colocado como prêmio.");
+                Mechanics.Log?.LogDebug("Baú: Olho do Dragão Estelar colocado como prêmio.");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Evolução (prêmios do baú): " + e.Message); }
         }
@@ -92,7 +92,7 @@ namespace StarDragon
                 if (eqs != null) for (int i = 0; i < eqs.Count; i++) { if (eqs[i] == null) continue; if (eqs[i].Type == StarDragonPlugin.Eye) hasEye = true; if (eqs[i].Type == StarDragonPlugin.Fang) hasFang = true; }
                 if (hasFang && gm != null) { gm._weaponsFacade.RemoveWeapon(StarDragonPlugin.Fang, c, true); }
                 if (!hasEye && gm != null) { gm._weaponsFacade.AddWeapon(StarDragonPlugin.Eye, c, false); }
-                Mechanics.Log?.LogInfo($"Evolução: Dente → Olho do Dragão Estelar (jogo já tinha feito: {(hasEye && !hasFang)}).");
+                Mechanics.Log?.LogDebug($"Evolução: Dente → Olho do Dragão Estelar (jogo já tinha feito: {(hasEye && !hasFang)}).");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Evolução (troca): " + e); }
         }
@@ -129,7 +129,7 @@ namespace StarDragon
                 magnet |= HasMagnet(characterController);
                 string msg = $"Evolução do Dente: jogo={__result}, Dente nível 8={fangMax}, Atrator={magnet}";
                 if (!__result && fangMax && magnet) { __result = true; msg += " → liberada pelo mod"; }
-                if (msg != _last) { _last = msg; Mechanics.Log?.LogInfo(msg); }
+                if (msg != _last) { _last = msg; Mechanics.Log?.LogDebug(msg); }
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Evolução (requisitos): " + e.Message); }
         }
@@ -152,7 +152,7 @@ namespace StarDragon
                 if (fang == null || !magnet) return;
                 for (int i = 0; i < __result.Count; i++) if (__result[i] != null && __result[i].Type == StarDragonPlugin.Fang) return;
                 __result.Add(fang);
-                if (_last != "add") { _last = "add"; Mechanics.Log?.LogInfo("Evolução do Dente: incluído na lista de evoluções do baú pelo mod."); }
+                if (_last != "add") { _last = "add"; Mechanics.Log?.LogDebug("Evolução do Dente: incluído na lista de evoluções do baú pelo mod."); }
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Evolução (lista): " + e.Message); }
         }
@@ -175,7 +175,7 @@ namespace StarDragon
         {
             try
             {
-                if (__result == StarDragonPlugin.Eye) Mechanics.Log?.LogInfo("Baú: Olho do Dragão Estelar sorteado!");
+                if (__result == StarDragonPlugin.Eye) Mechanics.Log?.LogDebug("Baú: Olho do Dragão Estelar sorteado!");
             }
             catch { }
         }

@@ -80,7 +80,7 @@ namespace StarDragon
                 _icon.transform.position = kIcon.transform.position + _off;
             }
             _last = null;
-            Mechanics.Log?.LogInfo("Contador da execução colocado no HUD (abaixo do ouro).");
+            Mechanics.Log?.LogDebug("Contador da execução colocado no HUD (abaixo do ouro).");
             return true;
         }
         static Vector3 _off;

@@ -337,7 +337,7 @@ namespace StarDragon
                     _bg = v._imageBG != null ? v._imageBG.sprite : null;
                     if (_ring != null) break;
                 }
-                Mechanics.Log?.LogInfo(_ring != null
+                Mechanics.Log?.LogDebug(_ring != null
                     ? $"Aura estelar: desenho do Devorador de Almas ({_ring.name}{(_bg != null ? " + " + _bg.name : "")})."
                     : "Aura estelar: desenho do Devorador de Almas não encontrado.");
             }
@@ -348,7 +348,7 @@ namespace StarDragon
                 var ring = Art.Ring; var bg = Art.Bg;
                 if (ring != null) { _ring = ring; _customRing = true; }
                 if (bg != null) { _bg = bg; _customBg = true; }
-                Mechanics.Log?.LogInfo($"Aura estelar: arte própria — anel {(_customRing ? "sim" : "não")}, fundo {(_customBg ? "sim" : "não")}, moldura {(Art.Gold != null ? "sim" : "não")}, cometa {(Art.Comet != null ? "sim" : "não")}.");
+                Mechanics.Log?.LogDebug($"Aura estelar: arte própria — anel {(_customRing ? "sim" : "não")}, fundo {(_customBg ? "sim" : "não")}, moldura {(Art.Gold != null ? "sim" : "não")}, cometa {(Art.Comet != null ? "sim" : "não")}.");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Aura estelar: " + e.Message); }
         }

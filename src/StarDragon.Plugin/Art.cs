@@ -52,7 +52,7 @@ namespace StarDragon
                 catch (Exception ex) { Mechanics.Log?.LogWarning("Arte " + f + ": " + ex.Message); }
                 _entries[f] = e;
             }
-            Mechanics.Log?.LogInfo($"Arte do Dragão Estelar: {ok} de {_entries.Count} imagens lidas.");
+            Mechanics.Log?.LogDebug($"Arte do Dragão Estelar: {ok} de {_entries.Count} imagens lidas.");
         }
 
         static Sprite Get(string file)
