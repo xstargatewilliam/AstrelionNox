@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.UI;
 using VampireSurvivors.Data;
+using VampireSurvivors.Data.Characters;
+using VampireSurvivors.UI;
 using VampireSurvivors.Framework;
 using VampireSurvivors.Objects.Characters;
 using VampireSurvivors.Objects.Weapons;
@@ -24,6 +27,8 @@ namespace StarDragon
         static readonly Dictionary<IntPtr, bool> _isNox = new Dictionary<IntPtr, bool>();
         static readonly Dictionary<IntPtr, int> _rerollsGiven = new Dictionary<IntPtr, int>();
         static readonly HashSet<IntPtr> _fangChecked = new HashSet<IntPtr>();
+        static readonly HashSet<IntPtr> _breathGiven = new HashSet<IntPtr>();
+        static readonly HashSet<CharacterType> _noxTypes = new HashSet<CharacterType>();
         static float _runStart, _nextData;
         static bool _loggedData, _levelGiven;
 
@@ -71,7 +76,53 @@ namespace StarDragon
                 h.Patch(m, postfix: new HarmonyMethod(typeof(Nox), nameof(AfterPentagram)));
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: gancho do Pentagrama falhou: " + e.Message); }
+
+            // tela de seleção: dados com o Dente antes de montar o quadro, e o ícone do Dente no quadro e no painel
+            TryPatch(h, typeof(CharacterItemUI), "SetData", nameof(BeforeItemSetData), true);
+            TryPatch(h, typeof(CharacterItemUI), "SetWeaponIconSprite", nameof(AfterItemIcon), false);
+            try
+            {
+                foreach (var m in typeof(CharacterSelectInfoPanel).GetMethods())
+                    if (m.Name == "SetWeaponIconSprite") h.Patch(m, postfix: new HarmonyMethod(typeof(Nox), nameof(AfterPanelIcon)));
+            }
+            catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: gancho do painel falhou: " + e.Message); }
         }
+
+        static void TryPatch(Harmony h, Type t, string name, string hook, bool prefix)
+        {
+            try
+            {
+                var m = AccessTools.Method(t, name);
+                if (m == null) { Mechanics.Log?.LogWarning($"Astrelion Nox: {t.Name}.{name} não encontrado."); return; }
+                var hm = new HarmonyMethod(typeof(Nox), hook);
+                if (prefix) h.Patch(m, prefix: hm); else h.Patch(m, postfix: hm);
+            }
+            catch (Exception e) { Mechanics.Log?.LogWarning($"Astrelion Nox: gancho {name} falhou: " + e.Message); }
+        }
+
+        static void BeforeItemSetData(DataManager __1) { try { PatchData(__1, true); } catch { } }
+
+        static void AfterItemIcon(CharacterItemUI __instance)
+        {
+            try { if (__instance != null && _noxTypes.Contains(__instance.Type)) ShowFang(__instance._WeaponIcon); } catch { }
+        }
+
+        static void AfterPanelIcon(CharacterSelectInfoPanel __instance, CharacterData __1)
+        {
+            try { if (__instance != null && IsNoxData(__1)) ShowFang(__instance._weaponIcon); } catch { }
+        }
+
+        static void ShowFang(Image img)
+        {
+            if (img == null || Injector.FangSprite == null) return;
+            img.sprite = Injector.FangSprite;
+            img.color = Color.white;
+            img.preserveAspect = true;
+            img.enabled = true;
+            if (!img.gameObject.activeSelf) img.gameObject.SetActive(true);
+        }
+
+        static bool IsNoxData(CharacterData d) => d != null && (d.charName ?? "").Trim().Equals(CharName, StringComparison.OrdinalIgnoreCase);
 
         static void AfterPentagram(PentagramWeapon __instance)
         {
@@ -104,12 +155,12 @@ namespace StarDragon
         public static float StackMul(CharacterController cc) => Is(cc) ? 1f + Mathf.Max(0f, P.NoxStackBonus.Value) : 1f;
 
         // ------------------------------------------------------------ começa com o Dente
-        /// <summary>Fora das partidas: põe o Dente como arma inicial nos dados do personagem (aparece na seleção).</summary>
-        public static void PatchData(DataManager dm)
+        /// <summary>Descobre qual tipo de personagem o jogo deu ao Nox (para pôr o ícone do Dente na seleção).</summary>
+        public static void PatchData(DataManager dm, bool force = false)
         {
-            if (dm == null || !P.NoxFangStart.Value) return;
+            if (dm == null) return;
             float now = Time.unscaledTime;
-            if (now < _nextData) return;
+            if (!force && now < _nextData) return;
             _nextData = now + 2f;
             try
             {
@@ -120,11 +171,10 @@ namespace StarDragon
                     var list = kv.Value;
                     if (list == null || list.Count == 0 || list[0] == null) continue;
                     var d = list[0];
-                    if (!(d.charName ?? "").Trim().Equals(CharName, StringComparison.OrdinalIgnoreCase)) continue;
-                    var sw = d.startingWeapon;
-                    if (sw != null && sw.HasValue && sw.Value == StarDragonPlugin.Fang) continue;
-                    d.startingWeapon = new Il2CppSystem.Nullable<WeaponType>(StarDragonPlugin.Fang);
-                    if (!_loggedData) { _loggedData = true; Mechanics.Log?.LogInfo($"Astrelion Nox: Dente como arma inicial (personagem {kv.Key})."); }
+                    if (!IsNoxData(d)) continue;
+                    // só anota quem é o Nox; os dados ficam como o jogo carregou (arma inicial VOID) e o mod
+                    // entrega o Dente no começo da partida, sem arriscar a tela de seleção com uma arma que o jogo não conhece
+                    if (_noxTypes.Add(kv.Key)) Mechanics.Log?.LogInfo($"Astrelion Nox: personagem {kv.Key} na seleção.");
                 }
             }
             catch (Exception e) { if (!_loggedData) { _loggedData = true; Mechanics.Log?.LogWarning("Astrelion Nox: dados: " + e.Message); } }
@@ -132,7 +182,7 @@ namespace StarDragon
 
         public static void ResetRun()
         {
-            _isNox.Clear(); _rerollsGiven.Clear(); _fangChecked.Clear(); _levelGiven = false;
+            _isNox.Clear(); _rerollsGiven.Clear(); _fangChecked.Clear(); _breathGiven.Clear(); _levelGiven = false; Breath.Reset();
             _runStart = Time.unscaledTime;
         }
 
@@ -146,6 +196,7 @@ namespace StarDragon
                 var cc = cs[i];
                 if (cc == null || cc.WasCollected || !Is(cc)) continue;
                 EnsureFang(gm, cc);
+                GiveBreath(gm, cc);
                 GiveFirstLevel(gm, cc);
                 GiveRerolls(cc);
             }
@@ -163,6 +214,20 @@ namespace StarDragon
                 Mechanics.Log?.LogInfo("Astrelion Nox: Dente adicionado no começo da partida.");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: não consegui dar o Dente: " + e.Message); }
+        }
+
+        /// <summary>Sopro Estelar: bola de fogo escondida (não ocupa espaço de arma). Vale com ou sem o Dente.</summary>
+        static void GiveBreath(GameManager gm, CharacterController cc)
+        {
+            if (!P.BreathOn.Value || _breathGiven.Contains(cc.Pointer)) return;
+            if (Time.unscaledTime - _runStart < 1.5f) return;
+            _breathGiven.Add(cc.Pointer);
+            try
+            {
+                gm._weaponsFacade.AddHiddenWeapon(StarDragonPlugin.Breath, cc, false, false);
+                Mechanics.Log?.LogInfo("Astrelion Nox: Sopro Estelar (bola de fogo escondida) ativo.");
+            }
+            catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: Sopro Estelar: " + e.Message); }
         }
 
         /// <summary>Começa ganhando 1 nível: o Dente sozinho não mata, então o primeiro level-up vem de graça

@@ -32,6 +32,7 @@ namespace StarDragon
         static readonly List<Object> Keep = new List<Object>();
 
         static WeaponType Fang => StarDragonPlugin.Fang;
+        static WeaponType Breath => StarDragonPlugin.Breath;
         static WeaponType Eye => StarDragonPlugin.Eye;
 
         // ------------------------------------------------------------ dados
@@ -58,6 +59,13 @@ namespace StarDragon
             string eyeJson = BuildEye(soul, p);
             var jaFang = JArray.Parse(fangJson);
             var jaEye = JArray.Parse(eyeJson);
+            // Sopro Estelar: a bola de fogo escondida do Astrelion Nox (clone da Varinha de Fogo)
+            JArray jaBreath = null;
+            if (raw.ContainsKey(WeaponType.FIREBALL))
+            {
+                try { jaBreath = JArray.Parse(BuildBreath(raw[WeaponType.FIREBALL].ToString(), p)); raw[Breath] = jaBreath; }
+                catch (Exception e) { Log?.LogWarning("Sopro Estelar: " + e.Message); }
+            }
 
             raw[Fang] = jaFang;
             raw[Eye] = jaEye;
@@ -71,11 +79,19 @@ namespace StarDragon
             var only = new Il2CppSystem.Collections.Generic.Dictionary<WeaponType, JArray>();
             only.Add(Fang, jaFang);
             only.Add(Eye, jaEye);
+            if (jaBreath != null) only.Add(Breath, jaBreath);
             var conv = DataManager.ConvertWeaponDataJsonToObjects(only);
             var data = dm._weaponData;
             if (conv != null && data != null)
             {
                 if (conv.ContainsKey(Fang)) data[Fang] = conv[Fang];
+                if (conv.ContainsKey(Breath))
+                {
+                    var bl = conv[Breath];
+                    if (bl != null && bl.Count > 1) bl.RemoveRange(1, bl.Count - 1); // só 1 nível: 1 bola de fogo
+                    data[Breath] = bl;
+                    Log?.LogInfo("Sopro Estelar (bola de fogo do Astrelion Nox) adicionado.");
+                }
                 if (conv.ContainsKey(Eye))
                 {
                     // o Olho não tem níveis: fica só a primeira entrada (o resto vinha do Devorador de Almas)
@@ -122,6 +138,22 @@ namespace StarDragon
             var res = new JsonArray(JsonNode.Parse(o.ToJsonString()));
             for (int i = 1; i < 8; i++) res.Add(new JsonObject { ["area"] = p.AreaPerLevel.Value, ["power"] = 0 });
             return res.ToJsonString();
+        }
+
+        /// <summary>Sopro Estelar: Varinha de Fogo com 1 só bola, escondida (nunca aparece no level-up nem nos baús).</summary>
+        static string BuildBreath(string fireJson, StarDragonPlugin p)
+        {
+            var o = First(fireJson, out var arr);
+            o["name"] = "Star Breath";
+            o["description"] = "Astrelion Nox's hidden fireball. Bonus damage equal to the execution % of the target's max health.";
+            o["tips"] = "";
+            o["amount"] = 1;
+            o["power"] = p.BreathPower.Value;
+            o["isUnlocked"] = true; o["hidden"] = true; o["alwaysHidden"] = true; o["isSpecialOnly"] = true;
+            o["isEvolution"] = false; o["isPowerUp"] = false; o["sealable"] = false;
+            o["rarity"] = 0;
+            foreach (var k in new[] { "evoInto", "evoSynergy", "evolvesFrom", "requires", "requiresMax", "addEvolvedWeapon", "evolutionLine" }) o.Remove(k);
+            return new JsonArray(JsonNode.Parse(o.ToJsonString())).ToJsonString();
         }
 
         static string BuildEye(string soulJson, StarDragonPlugin p)
@@ -198,6 +230,7 @@ namespace StarDragon
                 if (w.ContainsKey(WeaponType.GARLIC) && !w.ContainsKey(Fang)) { w[Fang] = w[WeaponType.GARLIC]; n++; }
                 // o Olho também usa o comportamento do Alho (o Devorador cura; aqui só o desenho dele é usado)
                 if (w.ContainsKey(WeaponType.GARLIC) && !w.ContainsKey(Eye)) { w[Eye] = w[WeaponType.GARLIC]; n++; }
+                if (w.ContainsKey(WeaponType.FIREBALL) && !w.ContainsKey(Breath)) { w[Breath] = w[WeaponType.FIREBALL]; n++; }
             }
             if (n > 0) Log?.LogInfo($"Fábrica de armas: {n} entradas do Dragão Estelar.");
         }
@@ -428,9 +461,9 @@ namespace StarDragon
                 var cfg = po?.Config;
                 if (cfg == null) return;
                 var col = cfg._CollectedWeapons_k__BackingField;
-                if (col != null) { while (col.Contains(Fang)) col.Remove(Fang); while (col.Contains(Eye)) col.Remove(Eye); }
+                if (col != null) { while (col.Contains(Fang)) col.Remove(Fang); while (col.Contains(Eye)) col.Remove(Eye); while (col.Contains(Breath)) col.Remove(Breath); }
                 var unl = cfg._UnlockedWeapons_k__BackingField;
-                if (unl != null) { while (unl.Contains(Fang)) unl.Remove(Fang); while (unl.Contains(Eye)) unl.Remove(Eye); }
+                if (unl != null) { while (unl.Contains(Fang)) unl.Remove(Fang); while (unl.Contains(Eye)) unl.Remove(Eye); while (unl.Contains(Breath)) unl.Remove(Breath); }
             }
             catch { }
         }

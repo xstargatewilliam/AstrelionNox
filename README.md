@@ -12,6 +12,7 @@ by **Abaddon Blackstar**
   (`[Atracao] ZonaSegura`), sem serem arrastados para cima do personagem.
 - **Executa** os inimigos que estiverem abaixo de X% da vida máxima. X começa em 0,01% (`[Execucao] TaxaInicial`).
 - X cresce com cada inimigo que morre dentro da área, por qualquer arma: 60% em 3.800 acúmulos, ~84% no dobro e ~94% no triplo.
+- **Dano:** a cada segundo, cada inimigo na área perde a % de execução atual da vida máxima dele (0,01% de 100 de vida = 0,01 de dano). Ajustável em `[Dano]`.
 - Chefes sofrem metade do efeito e o Ceifador 1/5.
 - **Armadura:** +1 a cada 15% de taxa de execução, até +6 (`[Armadura]` no arquivo de configuração).
 - É fraco no começo de propósito: precisa ser pego cedo para acumular.
@@ -49,6 +50,7 @@ na abertura do jogo. Ele aparece na seleção de personagens, já comprado.
 
 - **Atributos:** 70 de Vida Máx, Armadura 0, Magnetismo +30%, Rerrolagem 1.
 - **Começa com o Dente de Dragão Estelar.**
+- **Sopro Estelar:** uma bola de fogo azul escondida (Varinha de Fogo com 1 só bola, sem ocupar espaço de arma). Cada acerto dá dano extra igual à % de execução da vida máxima do alvo. Funciona mesmo sem o Dente.
 - **Ganha 1 nível logo no começo da partida**, para escolher uma arma de dano (o Dente sozinho não mata).
 - **Acúmulos 25% mais rápidos** na execução.
 - **+1 de Rerrolagem a cada 20% de execução**, até +4 (5 no total).

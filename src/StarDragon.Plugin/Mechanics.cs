@@ -62,7 +62,7 @@ namespace StarDragon
         public static float Stacks(IntPtr player) => _stacks.TryGetValue(player, out var n) ? n : 0;
         public static void AddStacks(IntPtr player, float n) => _stacks[player] = Stacks(player) + n;
         internal static bool Bloodline, Astronomia, Sarabande, MadGroove;
-        static float _grooveClock, _grooveLeft, _healBudget, _noxPullLeft;
+        static float _grooveClock, _grooveLeft, _healBudget, _noxPullLeft, _dmgClock;
         /// <summary>Astrelion Nox + Pentagrama: começa um puxão do mapa inteiro.</summary>
         public static void StartNoxPull(float seconds) { _noxPullLeft = Mathf.Max(_noxPullLeft, seconds); Log?.LogInfo("[Dragão] Astrelion Nox: Pentagrama puxa o mapa."); }
         static bool _loggedArcanas;
@@ -171,7 +171,7 @@ namespace StarDragon
                 _stacks.Clear(); _countedDying.Clear(); _satAngle.Clear(); _armor.Clear(); Aura.Reset(); Fx.Reset();
                 _evtTotal = _evtArea = _animArea = _execs = 0; _nextReport = now + 60f;
                 _storeChecked = false; _loggedRadius = false; _loggedArcanas = false;
-                _grooveClock = 0; _grooveLeft = 0; _noxPullLeft = 0; Nox.ResetRun();
+                _grooveClock = 0; _grooveLeft = 0; _noxPullLeft = 0; _dmgClock = 0; Nox.ResetRun();
             }
             if (!_storeChecked && now >= _nextFind - 0.5f) EnsureInStore();
 
@@ -188,6 +188,7 @@ namespace StarDragon
                 var o0 = _owners[0];
                 Log?.LogInfo($"[Dragão] nível {o0.Level}{(o0.Evolved ? " (Olho)" : "")}, raio {o0.Radius:0.00}, acúmulos {Stacks(o0.Key):0} = {RateText(Rate(o0.Key))} | abates no jogo {_evtTotal}, na área {_evtArea}+{_animArea}, execuções {_execs}");
             }
+            Breath.Update();
             Fx.Update();
             if (_owners.Count == 0) return;
             AffectEnemies(Time.deltaTime);
@@ -346,6 +347,9 @@ namespace StarDragon
                 }
                 if (_grooveLeft > 0) { _grooveLeft -= dt; pulse = true; }
             }
+            // dano por tique: a cada X s, cada inimigo na área perde a % de execução da vida MÁXIMA dele
+            bool dmgTick = false; float tickLen = Mathf.Max(0.1f, p.TickSeconds.Value);
+            if (p.TickDamageOn.Value) { _dmgClock += dt; if (_dmgClock >= tickLen) { _dmgClock -= tickLen; if (_dmgClock > tickLen) _dmgClock = 0; dmgTick = true; } }
             bool noxPull = false;
             if (_noxPullLeft > 0) { _noxPullLeft -= dt; noxPull = true; }
             _healBudget = Mathf.Min(_healBudget + dt * Mathf.Max(0f, p.SarabandePerSec.Value), Mathf.Max(1f, p.SarabandePerSec.Value));
@@ -403,6 +407,18 @@ namespace StarDragon
                     }
                 }
 
+                // dano por tique (vida máxima × taxa de execução × segundos do tique)
+                if (dmgTick && maxHp > 0 && hp > 0 && rate > 0)
+                {
+                    float dmg = maxHp * rate * BossFactor(en) * Mathf.Max(0f, p.TickDamageMul.Value) * tickLen;
+                    if (dmg > 0)
+                    {
+                        var wt = best.Evolved ? StarDragonPlugin.Eye : StarDragonPlugin.Fang;
+                        try { en.GetDamaged(dmg, VampireSurvivors.Data.HitVfxType.Blue, 0f, wt, false); } catch { }
+                        try { best.Weapon?.AddStatsInflictedDamage(Mathf.Min(dmg, hp)); } catch { }
+                    }
+                }
+
                 // atracao: no campo principal, ate o anel da zona segura (nunca para cima do personagem);
                 // nos Dentes satelites, ate o centro do Dente (que ja fica longe do personagem)
                 float stopAt = field.Sat ? 0.15f : Mathf.Max(0.15f, field.R * Mathf.Clamp01(p.SafeZone.Value));
@@ -454,7 +470,7 @@ namespace StarDragon
             catch { }
         }
 
-        static float BossFactor(EnemyController en)
+        internal static float BossFactor(EnemyController en)
         {
             bool boss = false;
             try { boss = en.IsBossEnemy(); } catch { }

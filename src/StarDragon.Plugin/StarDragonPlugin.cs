@@ -18,11 +18,12 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "0.3.1";
+        public const string Version = "0.3.2";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
         public static readonly WeaponType Eye = (WeaponType)77002;
+        public static readonly WeaponType Breath = (WeaponType)77003; // Sopro Estelar (Astrelion Nox)
 
         internal static StarDragonPlugin Instance;
         internal string Dir;
@@ -40,9 +41,11 @@ namespace StarDragon
         internal ConfigEntry<float> StartRate, AstroRadius, AstroRadiusMax, SarabandeHeal, SarabandePerSec;
         internal ConfigEntry<float> GrooveInterval, GrooveDuration, GroovePull;
         internal ConfigEntry<int> AstroExtraFangs;
-        internal ConfigEntry<bool> AstroOn, SarabandeOn, GrooveOn;
+        internal ConfigEntry<bool> AstroOn, SarabandeOn, GrooveOn, TickDamageOn;
+        internal ConfigEntry<float> TickSeconds, TickDamageMul;
         // personagem Astrelion Nox
-        internal ConfigEntry<bool> NoxInstall, NoxFangStart, NoxFirstLevel;
+        internal ConfigEntry<bool> NoxInstall, NoxFangStart, NoxFirstLevel, BreathOn;
+        internal ConfigEntry<float> BreathPower, BreathBonus, BreathHueShift;
         internal ConfigEntry<float> NoxStackBonus, NoxRerollStep, NoxPullDuration, NoxPullForce;
         internal ConfigEntry<int> NoxRerollMax;
 
@@ -88,9 +91,16 @@ namespace StarDragon
             GrooveDuration = Config.Bind("Arcanas", "MadGrooveDuracao", 2f, "Com a VIII: duração do pulso, em segundos.");
             GroovePull = Config.Bind("Arcanas", "MadGrooveForca", 6f, "Com a VIII: velocidade do puxão durante o pulso.");
             BloodlineHp = Config.Bind("Arcanas", "LinhagemDivinaVida", true, "Com a arcana IX - Linhagem Divina, cada execução dá +0,5 de Vida Máx (como os abates por retaliação da carta). O acúmulo mais rápido com vida baixa vale sempre que a carta estiver ativa.");
+            TickDamageOn = Config.Bind("Dano", "Ligado", true, "Inimigos dentro da área perdem, a cada tique, a % de execução atual da vida MÁXIMA deles (0,01% de 100 de vida = 0,01 por segundo).");
+            TickSeconds = Config.Bind("Dano", "Tique", 1f, "Segundos entre um tique de dano e outro.");
+            TickDamageMul = Config.Bind("Dano", "Multiplicador", 1f, "Multiplica o dano por tique (1 = exatamente a % de execução por segundo).");
             NoxInstall = Config.Bind("Personagem", "InstalarAstrelionNox", true, "Copia o Astrelion Nox para a pasta de personagens personalizados do jogo (AppData\\LocalLow\\poncle\\Vampire Survivors\\CustomCharacters).");
             NoxFangStart = Config.Bind("Personagem", "ComecaComDente", true, "O Astrelion Nox começa com o Dente de Dragão Estelar.");
             NoxFirstLevel = Config.Bind("Personagem", "NivelDeGraca", true, "O Astrelion Nox ganha 1 nível logo no começo da partida, para escolher uma arma de dano.");
+            BreathOn = Config.Bind("Personagem", "SoproEstelar", true, "O Astrelion Nox tem uma bola de fogo azul escondida (Varinha de Fogo com 1 só bola).");
+            BreathPower = Config.Bind("Personagem", "SoproPoder", 2f, "Poder da bola de fogo (a Varinha de Fogo começa com 2 = 20 de dano).");
+            BreathBonus = Config.Bind("Personagem", "SoproBonusExecucao", 1f, "Dano extra por acerto = vida máxima do alvo × % de execução × este valor (0 desliga).");
+            BreathHueShift = Config.Bind("Personagem", "SoproCor", 190f, "Quanto girar a cor da bola de fogo, em graus (190 = laranja vira azul; 240 = roxo).");
             NoxStackBonus = Config.Bind("Personagem", "AcumulosMaisRapidos", 0.25f, "Quanto os acúmulos do Astrelion Nox crescem a mais (0,25 = 25%).");
             NoxRerollStep = Config.Bind("Personagem", "RerrolagemACada", 20f, "+1 de Rerrolagem a cada X% de execução.");
             NoxRerollMax = Config.Bind("Personagem", "RerrolagemMaxima", 4, "Máximo de Rerrolagem ganha pela execução (além da 1 inicial).");
@@ -112,6 +122,7 @@ namespace StarDragon
 
             Evo.Install(h);
             Nox.Hook(h);
+            global::StarDragon.Breath.Hook(h);
             Nox.Install(Dir);
             AddComponent<StarDragonHost>();
             Log.LogInfo($"Dente de Dragão Estelar {Version} carregado (ids {(int)Fang}/{(int)Eye}).");
