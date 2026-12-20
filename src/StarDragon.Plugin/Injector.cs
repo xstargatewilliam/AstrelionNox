@@ -37,8 +37,12 @@ namespace StarDragon
 
         // ------------------------------------------------------------ dados
         /// <summary>Harmony: roda toda vez que o jogo (re)monta os dados convertidos (inicio e troca de DLCs).</summary>
+        /// <summary>Os dados do jogo (guardados para a tela de seleção, onde ainda não existe partida).</summary>
+        public static DataManager Data;
+
         public static void AfterBuildConvertedData(DataManager __instance)
         {
+            Data = __instance;
             try { Inject(__instance); }
             catch (Exception e) { Log?.LogError("Falha ao injetar o Dente de Dragão Estelar: " + e); }
         }

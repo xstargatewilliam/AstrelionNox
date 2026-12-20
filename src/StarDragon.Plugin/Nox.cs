@@ -74,7 +74,7 @@ namespace StarDragon
             TryPatch(h, typeof(SireWeapon), "FireSire", nameof(AfterGorgeousMoon), false);
 
             // tela de seleção: descobre qual quadro é o do Nox e põe o ícone do Dente no quadro e no painel
-            TryPatch(h, typeof(CharacterItemUI), "SetData", nameof(BeforeItemSetData), true);
+            // (sem gancho no SetData do quadro: o parâmetro Nullable dele quebra a ponte do Il2CppInterop e a tela inteira)
             TryPatch(h, typeof(CharacterItemUI), "SetWeaponIconSprite", nameof(AfterItemIcon), false);
             try
             {
@@ -96,12 +96,19 @@ namespace StarDragon
             catch (Exception e) { Mechanics.Log?.LogWarning($"Astrelion Nox: gancho {name} falhou: " + e.Message); }
         }
 
-        static void BeforeItemSetData(DataManager __1) { try { PatchData(__1, true); } catch { } }
-
         static void AfterItemIcon(CharacterItemUI __instance)
         {
-            try { if (__instance != null && _noxTypes.Contains(__instance.Type)) ShowFang(__instance._WeaponIcon); } catch { }
+            try
+            {
+                if (__instance == null) return;
+                var t = __instance.Type;
+                // tipo ainda desconhecido: relê os personagens do jogo (no máximo 2x por segundo)
+                if (!_noxTypes.Contains(t) && Time.unscaledTime >= _nextScan) { _nextScan = Time.unscaledTime + 0.5f; PatchData(Injector.Data, true); }
+                if (_noxTypes.Contains(t)) ShowFang(__instance._WeaponIcon);
+            }
+            catch { }
         }
+        static float _nextScan;
 
         static void AfterPanelIcon(CharacterSelectInfoPanel __instance, CharacterData __1)
         {
