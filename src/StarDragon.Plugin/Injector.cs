@@ -151,6 +151,7 @@ namespace StarDragon
         // ------------------------------------------------------------ nomes (I2 Localization)
         static void AddTerms(WeaponData wd)
         {
+            var p = StarDragonPlugin.Instance;
             void Put(string term, string pt, string en)
             {
                 if (string.IsNullOrEmpty(term)) return;
@@ -168,8 +169,12 @@ namespace StarDragon
                 }
             }
             Put(wd.GetLocalizedNameTerm(Fang), "Dente de Dragão Estelar", "Star Dragon Fang");
-            Put(wd.GetLocalizedDescriptionTerm(Fang), "Puxa os inimigos para o centro. Executa quem estiver abaixo de uma % da vida, que cresce a cada inimigo morto na área.",
-                "Pulls enemies to the center. Executes those below a % of their health, which grows with every enemy killed in the area.");
+            string passo = p.ArmorOn.Value ? $"{p.ArmorStep.Value:0.#}" : null;
+            Put(wd.GetLocalizedDescriptionTerm(Fang),
+                "Puxa os inimigos para perto. Executa quem estiver abaixo de uma % da vida, que cresce a cada abate na área." +
+                    (passo != null ? $" +1 de Armadura a cada {passo}%." : ""),
+                "Pulls enemies in. Executes those below a % of their health, which grows with every kill in the area." +
+                    (passo != null ? $" +1 Armor every {passo}%." : ""));
             string magTerm = null;
             try { magTerm = wd.GetLocalizedNameTerm(WeaponType.MAGNET); } catch { }
             foreach (var src in LocalizationManager.Sources)

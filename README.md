@@ -8,10 +8,12 @@ by **Abaddon Blackstar**
 ## O que o item faz
 
 - Não dá atributos e não causa dano direto.
-- Cria uma área em volta do personagem que **puxa os inimigos para o centro**.
+- Cria uma área em volta do personagem que **puxa os inimigos para perto**. Eles param num anel em volta dele
+  (`[Atracao] ZonaSegura`), sem serem arrastados para cima do personagem.
 - **Executa** os inimigos que estiverem abaixo de X% da vida máxima.
 - X cresce com cada inimigo que morre dentro da área, por qualquer arma: 60% em 3.800 acúmulos, ~84% no dobro e ~94% no triplo.
 - Chefes sofrem metade do efeito e o Ceifador 1/5.
+- **Armadura:** +1 a cada 15% de taxa de execução, até +6 (`[Armadura]` no arquivo de configuração).
 - É fraco no começo de propósito: precisa ser pego cedo para acumular.
 
 **Evolução:** Dente nível 8 + **Orbímã** + baú → **Olho do Dragão Estelar**.
@@ -67,7 +69,7 @@ Se algum PNG da área ou dos efeitos faltar, o mod volta ao desenho do Devorador
 
 | Arquivo | Uso |
 |---|---|
-| `dente_dragao_estelar.png`, `olho_dragao_estelar.png` | ícones (32×32) |
+| `dente_dragao_estelar.png`, `olho_dragao_estelar.png` | ícones (16×16, tamanho nativo do jogo) |
 | `area_anel.png` | anel da área (128×128) |
 | `area_fundo.png` | galáxia de fundo, em cinza, pintada no código (128×128) |
 | `olho_moldura.png` | anel dourado do Olho e anel de impacto da execução do Olho (128×128) |

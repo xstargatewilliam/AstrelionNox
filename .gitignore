@@ -4,3 +4,4 @@ obj/
 .vs/
 local.props
 *.zip
+__pycache__/

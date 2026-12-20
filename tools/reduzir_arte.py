@@ -76,8 +76,9 @@ def recolorir(estrela, paradas):
 def salvar(nome, a): Image.fromarray(a).save(os.path.join(OUT, nome))
 
 if __name__ == '__main__':
-    salvar('dente_dragao_estelar.png', saturado('presa_cristalina_cosmica.png', 32, 32, 1, 28))
-    salvar('olho_dragao_estelar.png', saturado('olho_cosmico.png', 32, 32, 1, 28))
+    # ícones em 16x16: as telas do jogo desenham pelo tamanho em pixels (o Alho tem 13 px)
+    salvar('dente_dragao_estelar.png', saturado('presa_cristalina_cosmica.png', 16, 16, 0, 20))
+    salvar('olho_dragao_estelar.png', saturado('olho_cosmico.png', 16, 16, 0, 20))
     salvar('cometa.png', saturado('cometa_de_cristal.png', 32, 48, 1, 24))
     salvar('area_anel.png', duro(recortar_e_reduzir(carregar('anel_cosmico_azul.png'), 128, 128, 0), 20, False, 0.45, False))
     salvar('area_fundo.png', suave(recortar_e_reduzir(carregar('vortice_galactico.png'), 128, 128, 0), 12, 6, cinza=True))

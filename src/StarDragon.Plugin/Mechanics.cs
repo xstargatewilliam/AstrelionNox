@@ -42,6 +42,9 @@ namespace StarDragon
             public bool Sat;
         }
         static readonly Dictionary<IntPtr, float> _satAngle = new Dictionary<IntPtr, float>();
+        // Armadura dada pelo item, por personagem: guarda quanto já somou para ajustar só a diferença
+        sealed class ArmorGiven { public CharacterController Player; public int Amount; }
+        static readonly Dictionary<IntPtr, ArmorGiven> _armor = new Dictionary<IntPtr, ArmorGiven>();
 
         static GameManager _gm;
         static IntPtr _runKey;
@@ -104,7 +107,7 @@ namespace StarDragon
             if (_gm.Pointer != _runKey)
             {
                 _runKey = _gm.Pointer;
-                _stacks.Clear(); _countedDying.Clear(); _satAngle.Clear(); Aura.Reset(); Fx.Reset();
+                _stacks.Clear(); _countedDying.Clear(); _satAngle.Clear(); _armor.Clear(); Aura.Reset(); Fx.Reset();
                 _evtTotal = _evtArea = _animArea = _execs = 0; _nextReport = now + 60f;
                 _storeChecked = false; _loggedRadius = false;
             }
@@ -114,6 +117,7 @@ namespace StarDragon
             try { Bloodline = _gm._arcanaManager != null && _gm._arcanaManager.HasDivineBloodline; } catch { Bloodline = false; }
             TestMode.Update(_gm);
             FindOwners();
+            UpdateArmor();
             UpdateHud();
             if (_owners.Count > 0 && now >= _nextReport)
             {
@@ -124,6 +128,43 @@ namespace StarDragon
             Fx.Update();
             if (_owners.Count == 0) return;
             AffectEnemies(Time.deltaTime);
+        }
+
+        // ------------------------------------------------------------ armadura pelos acúmulos
+        /// <summary>+1 de Armadura a cada X% da taxa de execução (padrão 15%, teto 6). Soma no ArmorManualIncrease do
+        /// personagem só a diferença do que já deu; tira tudo se ele perder o item ou se a opção for desligada.</summary>
+        public static int ArmorFor(IntPtr player)
+        {
+            var p = P;
+            if (p == null || !p.ArmorOn.Value) return 0;
+            int n = Mathf.FloorToInt(Rate(player) * 100f / Mathf.Max(1f, p.ArmorStep.Value) + 1e-4f);
+            return Mathf.Clamp(n, 0, Mathf.Max(0, Mathf.RoundToInt(p.ArmorMax.Value)));
+        }
+
+        static void UpdateArmor()
+        {
+            var seen = new HashSet<IntPtr>();
+            foreach (var o in _owners)
+            {
+                if (o.Player == null || o.Player.WasCollected) continue;
+                seen.Add(o.Key);
+                if (!_armor.TryGetValue(o.Key, out var g)) _armor[o.Key] = g = new ArmorGiven { Player = o.Player };
+                SetArmor(g, ArmorFor(o.Key));
+            }
+            foreach (var kv in _armor)
+                if (!seen.Contains(kv.Key) && kv.Value.Amount != 0) SetArmor(kv.Value, 0);
+        }
+
+        static void SetArmor(ArmorGiven g, int want)
+        {
+            if (g.Amount == want || g.Player == null || g.Player.WasCollected) return;
+            try
+            {
+                g.Player.ArmorManualIncrease = g.Player.ArmorManualIncrease + (want - g.Amount);
+                Log?.LogInfo($"[Dragão] armadura do item: {g.Amount:+0;-0;0} → {want:+0;-0;0} (armadura total {g.Player.PArmor():0.#}).");
+                g.Amount = want;
+            }
+            catch (Exception e) { Log?.LogWarning("Armadura do Dragão Estelar: " + e.Message); }
         }
 
         // ------------------------------------------------------------ quem tem o item
@@ -264,12 +305,16 @@ namespace StarDragon
                     }
                 }
 
-                // atracao para o centro
-                if (bestD > 0.15f)
+                // atracao: no campo principal, ate o anel da zona segura (nunca para cima do personagem);
+                // nos Dentes satelites, ate o centro do Dente (que ja fica longe do personagem)
+                float stopAt = field.Sat ? 0.15f : Mathf.Max(0.15f, field.R * Mathf.Clamp01(p.SafeZone.Value));
+                if (bestD > stopAt)
                 {
                     // chefes resistem: metade da forca; Reaper 1/5 (os mesmos fatores da execucao)
                     float speed = field.Pull * BossFactor(en);
-                    float step = Mathf.Min(speed * dt, bestD * 0.5f);
+                    // perto do anel a forca diminui aos poucos, para nao tremer na borda
+                    float ramp = Mathf.Clamp01((bestD - stopAt) / Mathf.Max(0.05f, field.R * 0.25f));
+                    float step = Mathf.Min(speed * ramp * dt, (bestD - stopAt) * 0.5f);
                     var dir = ((Vector2)(field.C - pos)).normalized * step;
                     en.transform.position = new Vector3(pos.x + dir.x, pos.y + dir.y, pos.z);
                     try
