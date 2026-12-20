@@ -25,7 +25,7 @@ namespace StarDragon
         static readonly Dictionary<IntPtr, int> _rerollsGiven = new Dictionary<IntPtr, int>();
         static readonly HashSet<IntPtr> _fangChecked = new HashSet<IntPtr>();
         static float _runStart, _nextData;
-        static bool _loggedData;
+        static bool _loggedData, _levelGiven;
 
         // ------------------------------------------------------------ instalação
         /// <summary>Copia a pasta do personagem para ...\LocalLow\poncle\Vampire Survivors\CustomCharacters (só o que mudou).</summary>
@@ -132,7 +132,7 @@ namespace StarDragon
 
         public static void ResetRun()
         {
-            _isNox.Clear(); _rerollsGiven.Clear(); _fangChecked.Clear();
+            _isNox.Clear(); _rerollsGiven.Clear(); _fangChecked.Clear(); _levelGiven = false;
             _runStart = Time.unscaledTime;
         }
 
@@ -146,6 +146,7 @@ namespace StarDragon
                 var cc = cs[i];
                 if (cc == null || cc.WasCollected || !Is(cc)) continue;
                 EnsureFang(gm, cc);
+                GiveFirstLevel(gm, cc);
                 GiveRerolls(cc);
             }
         }
@@ -162,6 +163,24 @@ namespace StarDragon
                 Mechanics.Log?.LogInfo("Astrelion Nox: Dente adicionado no começo da partida.");
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: não consegui dar o Dente: " + e.Message); }
+        }
+
+        /// <summary>Começa ganhando 1 nível: o Dente sozinho não mata, então o primeiro level-up vem de graça
+        /// para escolher uma arma de dano. Uma vez por partida (a experiência é do grupo).</summary>
+        static void GiveFirstLevel(GameManager gm, CharacterController cc)
+        {
+            if (_levelGiven || !P.NoxFirstLevel.Value) return;
+            if (Time.unscaledTime - _runStart < 2f) return; // depois do Dente e da tela de início
+            _levelGiven = true;
+            try
+            {
+                if (cc.Level > 1) return;
+                float need = gm.LevelUpFactory.XpRequiredToLevelUp - cc.Xp + 0.01f;
+                if (need <= 0) return;
+                gm.AddPlayerXp(need, XPMultiplierMode.IgnoreAll);
+                Mechanics.Log?.LogInfo("Astrelion Nox: 1 nível de graça no começo da partida.");
+            }
+            catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: nível inicial: " + e.Message); }
         }
 
         static bool Has(CharacterController cc, WeaponType t)

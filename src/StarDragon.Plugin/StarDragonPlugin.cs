@@ -18,7 +18,7 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "0.3.0";
+        public const string Version = "0.3.1";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
@@ -42,7 +42,7 @@ namespace StarDragon
         internal ConfigEntry<int> AstroExtraFangs;
         internal ConfigEntry<bool> AstroOn, SarabandeOn, GrooveOn;
         // personagem Astrelion Nox
-        internal ConfigEntry<bool> NoxInstall, NoxFangStart;
+        internal ConfigEntry<bool> NoxInstall, NoxFangStart, NoxFirstLevel;
         internal ConfigEntry<float> NoxStackBonus, NoxRerollStep, NoxPullDuration, NoxPullForce;
         internal ConfigEntry<int> NoxRerollMax;
 
@@ -90,6 +90,7 @@ namespace StarDragon
             BloodlineHp = Config.Bind("Arcanas", "LinhagemDivinaVida", true, "Com a arcana IX - Linhagem Divina, cada execução dá +0,5 de Vida Máx (como os abates por retaliação da carta). O acúmulo mais rápido com vida baixa vale sempre que a carta estiver ativa.");
             NoxInstall = Config.Bind("Personagem", "InstalarAstrelionNox", true, "Copia o Astrelion Nox para a pasta de personagens personalizados do jogo (AppData\\LocalLow\\poncle\\Vampire Survivors\\CustomCharacters).");
             NoxFangStart = Config.Bind("Personagem", "ComecaComDente", true, "O Astrelion Nox começa com o Dente de Dragão Estelar.");
+            NoxFirstLevel = Config.Bind("Personagem", "NivelDeGraca", true, "O Astrelion Nox ganha 1 nível logo no começo da partida, para escolher uma arma de dano.");
             NoxStackBonus = Config.Bind("Personagem", "AcumulosMaisRapidos", 0.25f, "Quanto os acúmulos do Astrelion Nox crescem a mais (0,25 = 25%).");
             NoxRerollStep = Config.Bind("Personagem", "RerrolagemACada", 20f, "+1 de Rerrolagem a cada X% de execução.");
             NoxRerollMax = Config.Bind("Personagem", "RerrolagemMaxima", 4, "Máximo de Rerrolagem ganha pela execução (além da 1 inicial).");

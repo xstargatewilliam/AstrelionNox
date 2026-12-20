@@ -49,6 +49,7 @@ na abertura do jogo. Ele aparece na seleção de personagens, já comprado.
 
 - **Atributos:** 70 de Vida Máx, Armadura 0, Magnetismo +30%, Rerrolagem 1.
 - **Começa com o Dente de Dragão Estelar.**
+- **Ganha 1 nível logo no começo da partida**, para escolher uma arma de dano (o Dente sozinho não mata).
 - **Acúmulos 25% mais rápidos** na execução.
 - **+1 de Rerrolagem a cada 20% de execução**, até +4 (5 no total).
 - **Com o Pentagrama:** cada disparo puxa os inimigos comuns do mapa inteiro até o anel seguro (chefes e Ceifadores ficam de fora).
