@@ -12,7 +12,7 @@ namespace StarDragon
 {
     /// <summary>
     /// Sopro Estelar: bola de fogo escondida do Astrelion Nox (Varinha de Fogo com 1 só bola).
-    /// Desenho recolorido em azul cósmico e dano extra igual à % de execução da vida máxima do alvo.
+    /// Desenho recolorido em azul cósmico; o dano da bola é multiplicado por (1 + execução × 5).
     /// Funciona mesmo sem o Dente (aí o extra é zero e fica só o dano da bola).
     /// </summary>
     internal static class Breath
@@ -163,13 +163,15 @@ namespace StarDragon
                 if (en == null || owner == null) return;
                 float rate = Mechanics.Rate(owner.Pointer);
                 if (rate <= 0) return;
-                float maxHp = en.MaxHp(), hp = en.Hp;
-                if (maxHp <= 0 || hp <= 0) return;
-                float bonus = maxHp * rate * Mechanics.BossFactor(en) * mul;
+                float hp = en.Hp;
+                if (hp <= 0) return;
+                // multiplica a própria bola: dano total = dano da bola × (1 + execução × 5)
+                float hit = Mathf.Max(0f, __instance.Weapon.PPower()) * 10f;
+                float bonus = hit * rate * P.BreathScale.Value * mul;
                 if (bonus <= 0) return;
                 en.GetDamaged(bonus, HitVfxType.Blue, 0f, StarDragonPlugin.Breath, false);
                 try { __instance.Weapon.AddStatsInflictedDamage(Mathf.Min(bonus, hp)); } catch { }
-                if (!_loggedHit) { _loggedHit = true; Mechanics.Log?.LogDebug($"Sopro Estelar: +{bonus:0.##} de dano extra ({Mechanics.RateText(rate)} da vida máxima)."); }
+                if (!_loggedHit) { _loggedHit = true; Mechanics.Log?.LogDebug($"Sopro Estelar: +{bonus:0.##} de dano extra (bola {hit:0.#}, execução {Mechanics.RateText(rate)})."); }
             }
             catch { }
         }

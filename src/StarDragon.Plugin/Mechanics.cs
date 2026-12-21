@@ -407,9 +407,11 @@ namespace StarDragon
                 }
 
                 // dano por tique (vida máxima × taxa de execução × segundos do tique)
-                if (dmgTick && maxHp > 0 && hp > 0 && rate > 0)
+                if (dmgTick && maxHp > 0 && hp > 0 && rate > 0 && !IsReaper(en))
                 {
                     float dmg = maxHp * rate * BossFactor(en) * Mathf.Max(0f, p.TickDamageMul.Value) * tickLen;
+                    bool boss = false; try { boss = en.IsBossEnemy(); } catch { }
+                    if (boss) dmg = Mathf.Min(dmg, maxHp * p.BossTickCap.Value * tickLen); // chefes: no máximo 1%/s
                     if (dmg > 0)
                     {
                         var wt = best.Evolved ? StarDragonPlugin.Eye : StarDragonPlugin.Fang;
@@ -477,7 +479,7 @@ namespace StarDragon
             return IsReaper(en) ? P.ReaperFactor.Value : P.BossFactor.Value;
         }
 
-        static bool IsReaper(EnemyController en)
+        internal static bool IsReaper(EnemyController en)
         {
             try
             {

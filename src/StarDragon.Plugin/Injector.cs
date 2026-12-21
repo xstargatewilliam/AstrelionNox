@@ -28,7 +28,8 @@ namespace StarDragon
         public const string Texture = "vsbp_stardragon";
         public const string FangFrame = "dente_dragao_estelar.png";
         public const string EyeFrame = "olho_dragao_estelar.png";
-        public static Sprite FangSprite, EyeSprite;
+        public const string BreathFrame = "sopro_estelar.png";
+        public static Sprite FangSprite, EyeSprite, BreathSprite;
         static readonly List<Object> Keep = new List<Object>();
 
         static WeaponType Fang => StarDragonPlugin.Fang;
@@ -149,13 +150,15 @@ namespace StarDragon
         {
             var o = First(fireJson, out var arr);
             o["name"] = "Star Breath";
-            o["description"] = "Astrelion Nox's hidden fireball. Bonus damage equal to the execution % of the target's max health.";
+            o["description"] = "Astrelion Nox's hidden fireball. Grows stronger with the execution.";
             o["tips"] = "";
             o["amount"] = 1;
             o["power"] = p.BreathPower.Value;
             o["isUnlocked"] = true; o["hidden"] = true; o["alwaysHidden"] = true; o["isSpecialOnly"] = true;
             o["isEvolution"] = false; o["isPowerUp"] = false; o["sealable"] = false;
             o["rarity"] = 0;
+            // ícone próprio (relatório do fim da partida e coleção), no lugar do da Varinha de Fogo
+            if (_breathPx != null) { o["texture"] = Texture; o["frameName"] = BreathFrame; o["collectionFrame"] = BreathFrame; }
             foreach (var k in new[] { "evoInto", "evoSynergy", "evolvesFrom", "requires", "requiresMax", "addEvolvedWeapon", "evolutionLine" }) o.Remove(k);
             return new JsonArray(JsonNode.Parse(o.ToJsonString())).ToJsonString();
         }
@@ -282,6 +285,9 @@ namespace StarDragon
                 src.UpdateDictionary(true);
             }
             Put(wd.GetLocalizedNameTerm(Eye), "Olho do Dragão Estelar", "Star Dragon Eye");
+            Put(wd.GetLocalizedNameTerm(Breath), "Sopro Estelar", "Star Breath");
+            Put(wd.GetLocalizedDescriptionTerm(Breath), "Bola de fogo escondida do Astrelion Nox. Fica mais forte com a execução.",
+                "Astrelion Nox's hidden fireball. Grows stronger with the execution.");
             Put(wd.GetLocalizedDescriptionTerm(Eye), "Dois Dentes orbitam o personagem. Cada abate vale o dobro para a execução.",
                 "Two Fangs orbit the character. Every kill counts double for the execution.");
             Log?.LogDebug("Nomes do Dragão Estelar adicionados (" + wd.GetLocalizedNameTerm(Fang) + ").");
@@ -291,8 +297,8 @@ namespace StarDragon
         static bool _spritesRegistered, _regFailed;
 
         static string _dir, _refTex = "tps_lossless_icons", _refFrame = "Garlic.png";
-        static byte[] _fangPx, _eyePx;
-        static int _fw, _fh, _ew, _eh;
+        static byte[] _fangPx, _eyePx, _breathPx;
+        static int _fw, _fh, _ew, _eh, _bw, _bh;
         static bool _forceRegister;
 
         /// <summary>Lê os PNGs no carregamento do mod (as texturas são criadas depois, já com o tamanho certo).</summary>
@@ -301,6 +307,7 @@ namespace StarDragon
             _dir = dir;
             _fangPx = Decode("dente_dragao_estelar.png", out _fw, out _fh);
             _eyePx = Decode("olho_dragao_estelar.png", out _ew, out _eh);
+            _breathPx = Decode(BreathFrame, out _bw, out _bh);
         }
 
         static byte[] Decode(string file, out int w, out int h)
@@ -387,6 +394,7 @@ namespace StarDragon
             {
                 _ppu = refPpu * Mathf.Max(_fw, _fh) / Mathf.Max(1f, refSize);
                 FangSprite = Make(_fangPx, _fw, _fh, "dente_dragao_estelar", _ppu);
+                if (_breathPx != null) BreathSprite = Make(_breathPx, _bw, _bh, "sopro_estelar", refPpu * Mathf.Max(_bw, _bh) / Mathf.Max(1f, refSize));
                 if (_eyePx != null) EyeSprite = Make(_eyePx, _ew, _eh, "olho_dragao_estelar", 1.2f * refPpu * Mathf.Max(_ew, _eh) / Mathf.Max(1f, refSize)); // o desenho do Olho ocupa o quadro todo: um pouco menor
                 _forceRegister = true;
                 Log?.LogDebug($"Ícones do Dragão Estelar criados (ppu {_ppu:0.#}, referência {(reference != null ? reference.name + " " + refSize + "px ppu " + refPpu : "padrão 16px")}).");
@@ -400,6 +408,7 @@ namespace StarDragon
                 _forceRegister = false;
                 Register(FangFrame, FangSprite);
                 Register(EyeFrame, EyeSprite ?? FangSprite);
+                if (BreathSprite != null) Register(BreathFrame, BreathSprite);
                 if (!_spritesRegistered) Log?.LogDebug("Ícones do Dragão Estelar registrados.");
                 _spritesRegistered = true;
             }

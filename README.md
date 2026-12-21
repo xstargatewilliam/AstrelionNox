@@ -13,7 +13,7 @@ Uma arma diferente das outras: ela não mata sozinha, ela prepara o terreno.
 - Cria uma área em volta do personagem que **puxa os inimigos** até um anel à sua volta, sem jogá-los em cima dele.
 - **Executa** na hora qualquer inimigo dentro da área que esteja abaixo de uma % da vida máxima.
 - Essa % (a **execução**) começa em 0,01% e cresce a cada inimigo que morre dentro da área, por qualquer arma: cerca de 60% depois de 3.800 abates, 84% no dobro e 94% no triplo.
-- A cada segundo, os inimigos na área perdem a % de execução da vida máxima deles.
+- A cada segundo, os inimigos na área perdem a % de execução da vida máxima deles. Chefes perdem no máximo 1% por segundo, e o Ceifador não é afetado.
 - **Armadura:** +1 a cada 15% de execução, até +6.
 - Chefes sentem metade do efeito, e o Ceifador, 1/5.
 - A execução atual aparece na tela, abaixo do ouro.
@@ -43,7 +43,7 @@ Um dragão cósmico que nasceu para usar o Dente. Ele aparece na seleção de pe
 
 - **Atributos:** 70 de Vida Máx, Magnetismo +30%, 1 Rerrolagem.
 - **Começa com o Dente de Dragão Estelar** e ganha 1 nível logo no começo da partida, para escolher uma arma.
-- **Sopro Estelar:** uma bola de fogo azul escondida, que não ocupa espaço de arma. Cada acerto causa dano extra igual à % de execução da vida máxima do alvo.
+- **Sopro Estelar:** uma bola de fogo azul escondida, que não ocupa espaço de arma. O dano dela é multiplicado por (1 + execução × 5): com 60% de execução, 4 vezes.
 - **Execução 25% mais rápida.**
 - **+1 Rerrolagem a cada 20% de execução**, até 5 no total.
 - **Com o Pentagrama:** depois que o Dente vira Olho, ou que o Pentagrama vira Lua Deslumbrante, cada disparo puxa os inimigos do mapa inteiro até o anel (chefes ficam de fora).
@@ -87,14 +87,14 @@ A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, it
 **Star Dragon Fang**
 - Pulls nearby enemies into a ring around you and **instantly executes** any enemy in the area below a % of its max health.
 - The execution % starts at 0.01% and grows with every enemy that dies inside the area, from any weapon (about 60% after 3,800 kills).
-- Enemies in the area lose the execution % of their max health every second.
+- Enemies in the area lose the execution % of their max health every second (bosses at most 1% per second; the Reaper is not affected).
 - +1 Armor for every 15% of execution (up to +6). Bosses take half the effect; the Reaper, 1/5.
 - **Evolves** into the **Star Dragon Eye** with **Attractorb** at level 8: bigger area, two orbiting Fangs, and kills count double.
 - **Arcanas** IX, XXI, VI and VIII have their own bonuses with the Fang.
 
 **Astrelion Nox**
 - 70 Max Health, +30% Magnet, 1 Reroll.
-- Starts with the Fang, gains 1 level at the start of the run, and has a hidden blue fireball (Star Breath) whose damage grows with the execution.
+- Starts with the Fang, gains 1 level at the start of the run, and has a hidden blue fireball (Star Breath) whose damage is multiplied by (1 + execution × 5).
 - Execution grows 25% faster, +1 Reroll every 20% of execution, and once the Fang becomes the Eye, or the Pentagram becomes Gorgeous Moon, every Pentagram cast pulls in the enemies of the whole map.
 - Custom characters are local only.
 

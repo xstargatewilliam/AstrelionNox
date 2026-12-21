@@ -18,7 +18,7 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
@@ -46,7 +46,8 @@ namespace StarDragon
         internal readonly Val<int> AstroExtraFangs = 2;
         internal readonly Val<float> TickSeconds = 1f;
         internal readonly Val<bool> NoxFangStart = true;
-        internal readonly Val<float> BreathPower = 2f, BreathBonus = 1f, BreathHueShift = 190f;
+        internal readonly Val<float> BreathPower = 2f, BreathBonus = 1f, BreathScale = 5f, BreathHueShift = 190f;
+        internal readonly Val<float> BossTickCap = 0.01f; // chefes perdem no máximo 1% da vida máxima por segundo no dano por tique
         internal readonly Val<float> NoxStackBonus = 0.25f, NoxRerollStep = 20f, NoxPullDuration = 1.5f, NoxPullForce = 14f;
         internal readonly Val<int> NoxRerollMax = 4;
 
@@ -76,8 +77,8 @@ namespace StarDragon
 
             // Dano / Damage
             TickDamageOn = Config.Bind("Dano", "Ligado", true,
-                "A cada segundo, inimigos na área perdem a % de execução da vida máxima deles.\n" +
-                "Every second, enemies inside the area lose the execution % of their max health.");
+                "A cada segundo, inimigos na área perdem a % de execução da vida máxima deles. Chefes perdem no máximo 1% por segundo, e o Ceifador não é afetado.\n" +
+                "Every second, enemies inside the area lose the execution % of their max health. Bosses lose at most 1% per second, and the Reaper is not affected.");
             TickDamageMul = Config.Bind("Dano", "Multiplicador", 1f,
                 "Multiplica esse dano por segundo (1 = exatamente a % de execução).\n" +
                 "Multiplies that damage per second (1 = exactly the execution %).");
@@ -115,8 +116,8 @@ namespace StarDragon
                 "Ganha 1 nível logo no começo da partida.\n" +
                 "Gains 1 level right at the start of the run.");
             BreathOn = Config.Bind("AstrelionNox", "SoproEstelar", true,
-                "Bola de fogo azul escondida, que cresce com a execução.\n" +
-                "Hidden blue fireball that grows with the execution.");
+                "Bola de fogo azul escondida. O dano dela é multiplicado por (1 + execução × 5): com 60% de execução, 4 vezes.\n" +
+                "Hidden blue fireball. Its damage is multiplied by (1 + execution × 5): at 60% execution, 4 times.");
             NoxPullOn = Config.Bind("AstrelionNox", "PuxaoDoPentagrama", true,
                 "Com o Pentagrama, cada disparo puxa os inimigos do mapa inteiro. Só vale com uma das duas armas evoluída: o Olho do Dragão Estelar ou a Lua Deslumbrante.\n" +
                 "With the Pentagram, every cast pulls in the enemies of the whole map. Only works once either weapon is evolved: the Star Dragon Eye or Gorgeous Moon.");
