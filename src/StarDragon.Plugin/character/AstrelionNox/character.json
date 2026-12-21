@@ -3,7 +3,7 @@
     "level": 1,
     "charName": "Astrelion",
     "surname": "Nox",
-    "description": "Starts with the Star Dragon Fang and the Star Breath, a hidden fireball. Execution grows 25% faster and grants Rerolls. With an evolved weapon, the Pentagram pulls in the whole map.",
+    "description": "Starts with the Fang and the Star Breath. Lays eggs that hatch into hatchlings with the Fang's field. Execution grows 25% faster; with an evolved weapon, the Pentagram pulls in the map.",
     "startingWeapon": "VOID",
 
     "spriteName": "astrelionNox_01.png",

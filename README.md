@@ -45,6 +45,7 @@ Um dragão cósmico que nasceu para usar o Dente. Ele aparece na seleção de pe
 - **Começa com o Dente de Dragão Estelar** e ganha 1 nível logo no começo da partida, para escolher uma arma.
 - **Sopro Estelar:** uma bola de fogo azul escondida, que não ocupa espaço de arma. O dano dela é multiplicado por (1 + execução × 5): com 60% de execução, 4 vezes.
 - **Execução 25% mais rápida.**
+- **Ninho:** a cada 90 segundos ele bota um ovo onde estiver (o primeiro aos 30 segundos). Em 30 segundos o ovo choca um filhote dormindo, que fica parado com o mesmo campo do Dente: puxa, executa e causa o mesmo dano por segundo. Cabem 2 filhotes no mapa, ou 3 com o Olho. Abates no campo dos filhotes valem 100%, 50% e 25% para a execução. Cada filhote atrai as gemas de experiência num raio de 3× o seu Magnetismo e as guarda até você entrar no campo dele. Com o ninho cheio, 90 segundos depois os filhotes acordam e vão embora, e o ciclo recomeça. Um indicador abaixo da execução mostra os filhotes e o tempo até o próximo ovo ou até eles acordarem.
 - **+1 Rerrolagem a cada 20% de execução**, até 5 no total.
 - **Com o Pentagrama:** depois que o Dente vira Olho, ou que o Pentagrama vira Lua Deslumbrante, cada disparo puxa os inimigos do mapa inteiro até o anel (chefes ficam de fora).
 
@@ -76,7 +77,7 @@ Depois da primeira abertura, as opções ficam em `BepInEx\config\abaddon.stardr
 | `Dano` | ligar ou desligar o dano por segundo e o multiplicador |
 | `Armadura` | ligar ou desligar, % por ponto e máximo |
 | `Arcanas` | ligar ou desligar o efeito de cada arcana |
-| `AstrelionNox` | instalar o personagem, nível inicial, Sopro Estelar e puxão do Pentagrama |
+| `AstrelionNox` | instalar o personagem, nível inicial, Sopro Estelar, puxão do Pentagrama e ninho (intervalo dos ovos, tempo para chocar, duração do ninho e limite de filhotes) |
 
 ---
 
@@ -95,6 +96,7 @@ A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, it
 **Astrelion Nox**
 - 70 Max Health, +30% Magnet, 1 Reroll.
 - Starts with the Fang, gains 1 level at the start of the run, and has a hidden blue fireball (Star Breath) whose damage is multiplied by (1 + execution × 5).
+- **Nest:** every 90 seconds he lays an egg (the first at 30 seconds). Each egg hatches in 30 seconds into a sleeping hatchling with the Fang's field: it pulls, executes and deals the same damage per second. Up to 2 hatchlings (3 with the Eye); kills in their fields count 100%, 50% and 25% for the execution. Hatchlings pull in experience gems within 3× your Magnet and keep them until you step into their field. With a full nest, they wake up and leave after 90 seconds, and the cycle starts again.
 - Execution grows 25% faster, +1 Reroll every 20% of execution, and once the Fang becomes the Eye, or the Pentagram becomes Gorgeous Moon, every Pentagram cast pulls in the enemies of the whole map.
 - Custom characters are local only.
 

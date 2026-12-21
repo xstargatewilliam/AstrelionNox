@@ -18,7 +18,7 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "1.0.2";
+        public const string Version = "1.1.0";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
@@ -31,7 +31,9 @@ namespace StarDragon
         // opções públicas (BepInEx\config\abaddon.stardragon.cfg)
         internal ConfigEntry<bool> Enabled, ShowHud, TintAura, ArmorOn, TickDamageOn;
         internal ConfigEntry<bool> BloodlineHp, AstroOn, SarabandeOn, GrooveOn;
-        internal ConfigEntry<bool> NoxInstall, NoxFirstLevel, BreathOn, NoxPullOn;
+        internal ConfigEntry<bool> NoxInstall, NoxFirstLevel, BreathOn, NoxPullOn, NestOn;
+        internal ConfigEntry<float> NestEggInterval, NestHatchTime, NestDuration;
+        internal ConfigEntry<int> NestLimit;
         internal ConfigEntry<int> Rarity;
         internal ConfigEntry<float> StacksFor60, ArmorStep, ArmorMax, TickDamageMul;
 
@@ -121,10 +123,26 @@ namespace StarDragon
             NoxPullOn = Config.Bind("AstrelionNox", "PuxaoDoPentagrama", true,
                 "Com o Pentagrama, cada disparo puxa os inimigos do mapa inteiro. Só vale com uma das duas armas evoluída: o Olho do Dragão Estelar ou a Lua Deslumbrante.\n" +
                 "With the Pentagram, every cast pulls in the enemies of the whole map. Only works once either weapon is evolved: the Star Dragon Eye or Gorgeous Moon.");
+            NestOn = Config.Bind("AstrelionNox", "Ninho", true,
+                "Bota ovos que chocam filhotes dormindo, com o mesmo campo do Dente. Eles guardam as gemas de experiência até você passar por eles.\n" +
+                "Lays eggs that hatch into sleeping hatchlings with the same field as the Fang. They hold experience gems until you walk by.");
+            NestEggInterval = Config.Bind("AstrelionNox", "IntervaloOvos", 90f,
+                "Segundos entre um ovo e outro (o primeiro cai aos 30 segundos de partida).\n" +
+                "Seconds between eggs (the first one is laid 30 seconds into the run).");
+            NestHatchTime = Config.Bind("AstrelionNox", "TempoChocar", 30f,
+                "Segundos para um ovo chocar.\n" +
+                "Seconds for an egg to hatch.");
+            NestDuration = Config.Bind("AstrelionNox", "DuracaoNinho", 90f,
+                "Com o ninho cheio, segundos até os filhotes acordarem e irem embora. O próximo ovo vem um intervalo depois.\n" +
+                "With a full nest, seconds until the hatchlings wake up and leave. The next egg comes one interval later.");
+            NestLimit = Config.Bind("AstrelionNox", "LimiteFilhotes", 2,
+                "Quantos filhotes cabem no mapa (+1 com o Olho do Dragão Estelar, até 3).\n" +
+                "How many hatchlings fit on the map (+1 with the Star Dragon Eye, up to 3).");
             Injector.Log = Log;
             Mechanics.Log = Log;
             Injector.LoadSprites(Dir);
             Art.Load(Dir);
+            Nest.Load(Dir);
 
             var h = new Harmony(Guid);
             try

@@ -1,0 +1,392 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using VampireSurvivors.Data;
+using VampireSurvivors.Framework;
+using VampireSurvivors.Objects.Characters;
+using VampireSurvivors.Objects.Pickups;
+using Object = UnityEngine.Object;
+
+namespace StarDragon
+{
+    /// <summary>
+    /// Ninho do Astrelion Nox: ele bota ovos que chocam filhotes dormindo. Cada filhote tem o mesmo campo do
+    /// Dente (um segundo centro no sistema de campos da Mechanics), atrai gemas de experiência e as guarda até
+    /// o jogador entrar no campo dele. Com o ninho cheio, um relógio corre; no fim, os filhotes acordam e somem.
+    ///
+    /// Linha do tempo (padrão): 1º ovo aos 30 s; cada ovo choca em 30 s; um ovo a cada 90 s até o limite
+    /// (2, ou 3 com o Olho); quando o último choca, 90 s de ninho cheio; depois, 90 s até o próximo ovo.
+    /// </summary>
+    internal static class Nest
+    {
+        const float FirstEgg = 30f;          // o primeiro ovo cai aos 30 s de partida
+        const float GemSpeed = 6f;           // velocidade das gemas indo para o filhote (unidades/s)
+        const float GemPark = 0.25f;         // distância em que a gema fica parada junto do filhote
+        const float GemScan = 0.2f;          // intervalo de releitura das gemas do mapa
+        static readonly float[] Weights = { 1f, 0.5f, 0.25f }; // abates no campo do 1º, 2º e 3º filhote
+
+        sealed class Thing
+        {
+            public Vector3 Pos;
+            public float Left;                // ovo: tempo para chocar
+            public int Order;                 // filhote: 0, 1, 2 (ordem em que chocou)
+            public GameObject Go, RingGo;
+            public SpriteRenderer Sr, RingR;
+            public float Phase;
+        }
+
+        static StarDragonPlugin P => StarDragonPlugin.Instance;
+        static readonly List<Thing> _eggs = new List<Thing>();
+        static readonly List<Thing> _pups = new List<Thing>();
+        static readonly List<Thing> _fading = new List<Thing>();
+        static readonly List<Pickup> _gems = new List<Pickup>();
+        static CharacterController _nox;
+        static float _nextEgg = FirstEgg, _nestLeft = -1f, _nextGemScan, _fadeT;
+        static bool _gemFailed;
+        static Sprite _eggSprite, _pupSprite;
+
+        // ------------------------------------------------------------ arte
+        public static void Load(string dir)
+        {
+            _eggSprite = Make(dir, "ovo_estelar.png");
+            _pupSprite = Make(dir, "filhote_dormindo.png");
+        }
+
+        static Sprite Make(string dir, string file)
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(dir ?? ".", file);
+                if (!System.IO.File.Exists(path)) { Mechanics.Log?.LogWarning("Ninho: arte não encontrada: " + path); return null; }
+                var px = Png.Decode(System.IO.File.ReadAllBytes(path), out int w, out int h);
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int o = ((h - 1 - y) * w + x) * 4;
+                        tex.SetPixel(x, y, new Color(px[o] / 255f, px[o + 1] / 255f, px[o + 2] / 255f, px[o + 3] / 255f));
+                    }
+                tex.Apply(false, false);
+                tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
+                tex.hideFlags = HideFlags.HideAndDontSave;
+                var sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                sp.name = "stardragon_" + System.IO.Path.GetFileNameWithoutExtension(file);
+                sp.hideFlags = HideFlags.HideAndDontSave;
+                return sp;
+            }
+            catch (Exception e) { Mechanics.Log?.LogWarning("Ninho: " + file + ": " + e.Message); return null; }
+        }
+
+        public static Sprite EggSprite => _eggSprite;
+        public static Sprite PupSprite => _pupSprite;
+
+        // ------------------------------------------------------------ estado da partida
+        public static void Reset()
+        {
+            foreach (var t in _eggs) Destroy(t);
+            foreach (var t in _pups) Destroy(t);
+            foreach (var t in _fading) Destroy(t);
+            _eggs.Clear(); _pups.Clear(); _fading.Clear(); _gems.Clear();
+            _nox = null; _nextEgg = FirstEgg; _nestLeft = -1f; _nextGemScan = 0;
+        }
+
+        static int Limit(CharacterController nox)
+        {
+            int n = Mathf.Max(1, P.NestLimit.Value);
+            if (nox != null && Nox.Has(nox, StarDragonPlugin.Eye)) n++;
+            return Mathf.Min(n, Weights.Length);
+        }
+
+        /// <summary>Campos dos filhotes deste personagem: centro e peso dos abates (1, 0,5, 0,25).</summary>
+        public static void PupFields(CharacterController cc, List<(Vector3 c, float w)> into)
+        {
+            if (cc == null || _nox == null || cc.Pointer != _nox.Pointer) return;
+            foreach (var p in _pups) into.Add((p.Pos, Weights[Mathf.Clamp(p.Order, 0, Weights.Length - 1)]));
+        }
+
+        /// <summary>Chamado todo quadro durante a partida, depois de a Mechanics montar os campos.</summary>
+        public static void Update(GameManager gm, float dt)
+        {
+            Fade(Time.deltaTime);
+            if (!P.NestOn.Value) { if (_eggs.Count + _pups.Count > 0) Reset(); return; }
+            var nox = FindNox(gm);
+            if (nox == null) { if (_nox != null) Reset(); return; }
+            _nox = nox;
+
+            int limit = Limit(nox);
+            if (_nestLeft >= 0f)
+            {
+                _nestLeft -= dt;
+                if (_nestLeft <= 0f) { WakeAll(); _nestLeft = -1f; _nextEgg = Mathf.Max(1f, P.NestEggInterval.Value); }
+            }
+            else if (_eggs.Count + _pups.Count < limit)
+            {
+                _nextEgg -= dt;
+                if (_nextEgg <= 0f) { Lay(nox); _nextEgg = Mathf.Max(1f, P.NestEggInterval.Value); }
+            }
+
+            for (int i = _eggs.Count - 1; i >= 0; i--)
+            {
+                var e = _eggs[i];
+                e.Left -= dt;
+                if (e.Left > 0f) continue;
+                _eggs.RemoveAt(i);
+                Hatch(e);
+                if (_pups.Count >= limit && _nestLeft < 0f)
+                {
+                    _nestLeft = Mathf.Max(1f, P.NestDuration.Value);
+                    Mechanics.Log?.LogDebug($"Ninho cheio ({_pups.Count}): filhotes acordam em {_nestLeft:0} s.");
+                }
+            }
+
+            Animate(nox);
+            Gems(nox, dt);
+        }
+
+        static CharacterController FindNox(GameManager gm)
+        {
+            var cs = gm?._characters;
+            if (cs == null) return null;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                var cc = cs[i];
+                if (cc != null && !cc.WasCollected && Nox.Is(cc)) return cc;
+            }
+            return null;
+        }
+
+        static void Lay(CharacterController nox)
+        {
+            var t = new Thing { Pos = nox.transform.position, Left = Mathf.Max(1f, P.NestHatchTime.Value), Phase = UnityEngine.Random.value * 6.28f };
+            t.Go = Visual("StarDragonEgg", _eggSprite, nox, out t.Sr);
+            _eggs.Add(t);
+            Mechanics.Log?.LogDebug($"Ninho: ovo em {t.Pos.x:0.0},{t.Pos.y:0.0} (choca em {t.Left:0} s).");
+        }
+
+        static void Hatch(Thing e)
+        {
+            e.Order = _pups.Count;
+            if (e.Sr != null && !e.Sr.WasCollected && _pupSprite != null) e.Sr.sprite = _pupSprite;
+            // anel discreto mostrando o campo do filhote
+            var ring = Art.Ring;
+            if (ring != null && _nox != null)
+            {
+                e.RingGo = new GameObject("StarDragonPupRing");
+                Object.DontDestroyOnLoad(e.RingGo);
+                e.RingR = e.RingGo.AddComponent<SpriteRenderer>();
+                e.RingR.sprite = ring;
+                CopyLook(_nox, e.RingR, -2);
+            }
+            _pups.Add(e);
+            Mechanics.Log?.LogDebug($"Ninho: filhote {e.Order + 1} chocou.");
+        }
+
+        static void WakeAll()
+        {
+            foreach (var p in _pups) _fading.Add(p);
+            _pups.Clear();
+            _fadeT = 0f;
+            Mechanics.Log?.LogDebug("Ninho: os filhotes acordaram e foram embora.");
+        }
+
+        // ------------------------------------------------------------ desenho
+        static GameObject Visual(string name, Sprite sp, CharacterController nox, out SpriteRenderer sr)
+        {
+            var go = new GameObject(name);
+            Object.DontDestroyOnLoad(go);
+            sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sp;
+            CopyLook(nox, sr, -1);
+            return go;
+        }
+
+        static void CopyLook(CharacterController nox, SpriteRenderer sr, int orderOffset)
+        {
+            try
+            {
+                var pr = nox.GetComponentInChildren<SpriteRenderer>();
+                if (pr == null) return;
+                sr.sortingLayerID = pr.sortingLayerID;
+                sr.sortingOrder = pr.sortingOrder + orderOffset;
+                if (pr.sharedMaterial != null) sr.sharedMaterial = pr.sharedMaterial;
+            }
+            catch { }
+        }
+
+        /// <summary>Altura do personagem no mundo: os ovos e filhotes são desenhados proporcionais a ele.</summary>
+        static float NoxHeight(CharacterController nox)
+        {
+            try { var pr = nox.GetComponentInChildren<SpriteRenderer>(); if (pr != null) return Mathf.Max(0.1f, pr.bounds.size.y); } catch { }
+            return 0.34f;
+        }
+
+        /// <summary>Raio do campo dos filhotes: o do Dente do Nox (sem o Dente, o tamanho do nível 1).</summary>
+        static float PupRadius(CharacterController nox)
+        {
+            float r = Mechanics.FieldRadius(nox);
+            return r > 0.05f ? r : 1.2f;
+        }
+
+        static void Animate(CharacterController nox)
+        {
+            float h = NoxHeight(nox);
+            float r = PupRadius(nox);
+            float t = Time.time;
+            foreach (var e in _eggs) Place(e, h * 0.75f, t);
+            foreach (var p in _pups)
+            {
+                Place(p, h * 0.95f, t);
+                if (p.RingGo != null && !p.RingGo.WasCollected && p.RingR != null && p.RingR.sprite != null && r > 0)
+                {
+                    float spriteW = p.RingR.sprite.rect.width / p.RingR.sprite.pixelsPerUnit;
+                    float s = 2f * r / Mathf.Max(0.01f, spriteW);
+                    p.RingGo.transform.position = p.Pos;
+                    p.RingGo.transform.localScale = new Vector3(s, s, 1f);
+                    p.RingGo.transform.rotation = Quaternion.Euler(0, 0, (t * 18f) % 360f);
+                    float a = 0.22f + 0.08f * Mathf.Sin(t * 2f + p.Phase);
+                    p.RingR.color = new Color(0.6f, 0.8f, 1f, a);
+                }
+            }
+        }
+
+        /// <summary>Flutua como os itens no chão do jogo: sobe e desce devagar.</summary>
+        static void Place(Thing x, float height, float t)
+        {
+            if (x.Go == null || x.Go.WasCollected || x.Sr == null || x.Sr.sprite == null) return;
+            float spriteH = x.Sr.sprite.rect.height / x.Sr.sprite.pixelsPerUnit;
+            float s = height / Mathf.Max(0.01f, spriteH);
+            float bob = Mathf.Sin(t * (2f * Mathf.PI / 1.6f) + x.Phase) * height * 0.08f;
+            x.Go.transform.position = new Vector3(x.Pos.x, x.Pos.y + bob, x.Pos.z);
+            x.Go.transform.localScale = new Vector3(s, s, 1f);
+        }
+
+        static void Fade(float dt)
+        {
+            if (_fading.Count == 0) return;
+            _fadeT += dt;
+            float k = Mathf.Clamp01(_fadeT / 0.6f);
+            foreach (var f in _fading)
+            {
+                if (f.Go != null && !f.Go.WasCollected)
+                {
+                    f.Go.transform.position += new Vector3(0, dt * 0.6f, 0);
+                    if (f.Sr != null) f.Sr.color = new Color(1, 1, 1, 1f - k);
+                }
+                if (f.RingR != null && !f.RingR.WasCollected) f.RingR.color = new Color(0.6f, 0.8f, 1f, 0.25f * (1f - k));
+            }
+            if (k >= 1f) { foreach (var f in _fading) Destroy(f); _fading.Clear(); }
+        }
+
+        static void Destroy(Thing t)
+        {
+            try { if (t.Go != null && !t.Go.WasCollected) Object.Destroy(t.Go); } catch { }
+            try { if (t.RingGo != null && !t.RingGo.WasCollected) Object.Destroy(t.RingGo); } catch { }
+        }
+
+        // ------------------------------------------------------------ gemas de experiência
+        /// <summary>Gemas num raio de 3× o Magnetismo do personagem voam para o filhote mais perto e ficam com ele;
+        /// quando o jogador entra no campo do filhote, elas vão para o jogador.</summary>
+        static void Gems(CharacterController nox, float dt)
+        {
+            if (_gemFailed || _pups.Count == 0 || dt <= 0f) return;
+            try
+            {
+                if (Time.unscaledTime >= _nextGemScan)
+                {
+                    _nextGemScan = Time.unscaledTime + GemScan;
+                    _gems.Clear();
+                    var arr = new ItemType[] { ItemType.GEM };
+                    var list = PickupManager.GetAllPickupsOfTypes(arr);
+                    if (list != null) for (int i = 0; i < list.Count; i++) { var g = list[i]; if (g != null) _gems.Add(g); }
+                }
+                float magnet = MagnetRadius(nox);
+                float reach = 3f * magnet;
+                float field = PupRadius(nox);
+                Vector3 me = nox.transform.position;
+                bool[] playerIn = new bool[_pups.Count];
+                for (int k = 0; k < _pups.Count; k++) playerIn[k] = Vector2.Distance(me, _pups[k].Pos) <= field;
+
+                foreach (var g in _gems)
+                {
+                    if (g == null || g.WasCollected || !g.gameObject.activeInHierarchy) continue;
+                    bool going = false;
+                    try { going = g._goToPlayer; } catch { }
+                    if (going) continue;
+                    Vector3 gp = g.transform.position;
+                    int best = -1; float bd = float.MaxValue;
+                    for (int k = 0; k < _pups.Count; k++)
+                    {
+                        float d = Vector2.Distance(gp, _pups[k].Pos);
+                        if (d <= reach && d < bd) { bd = d; best = k; }
+                    }
+                    if (best < 0) continue;
+                    if (bd <= GemPark + 0.05f)
+                    {
+                        // guardada com o filhote: só vai para o jogador quando ele entra no campo
+                        if (playerIn[best]) { try { g.GoToThePlayer(); } catch { } }
+                        continue;
+                    }
+                    float step = Mathf.Min(GemSpeed * dt, bd - GemPark);
+                    var dir = ((Vector2)(_pups[best].Pos - gp)).normalized * step;
+                    MoveGem(g, gp, dir);
+                }
+            }
+            catch (Exception e) { _gemFailed = true; Mechanics.Log?.LogWarning("Ninho: gemas desligadas: " + e.Message); }
+        }
+
+        static void MoveGem(Pickup g, Vector3 gp, Vector2 dir)
+        {
+            g.transform.position = new Vector3(gp.x + dir.x, gp.y + dir.y, gp.z);
+            try
+            {
+                var body = g.body;
+                if (body != null) { var bp = body._position; body._position = new Unity.Mathematics.float2(bp.x + dir.x, bp.y + dir.y); }
+            }
+            catch { }
+        }
+
+        static float MagnetRadius(CharacterController nox)
+        {
+            try
+            {
+                var m = nox.Magnet;
+                if (m != null)
+                {
+                    // tamanho real do ímã no mundo: o desenho dele (mesmo escondido) na escala atual
+                    var r = m._renderer;
+                    if (r != null && r.sprite != null)
+                    {
+                        float e = r.sprite.bounds.extents.x * Mathf.Abs(r.transform.lossyScale.x);
+                        if (e > 0.01f) return Mathf.Clamp(e, 0.1f, 8f);
+                    }
+                    float v = m.Radius.GetValue();
+                    if (v > 5f) v /= 100f; // valor em pixels
+                    if (v > 0.01f) return Mathf.Clamp(v, 0.1f, 8f);
+                }
+            }
+            catch { }
+            return 0.4f;
+        }
+
+        // ------------------------------------------------------------ indicador na tela
+        /// <summary>Texto do indicador: filhotes ativos/limite e quanto falta para o próximo ovo,
+        /// para o ovo chocar ou para os filhotes acordarem. Null quando não há ninho.</summary>
+        public static string HudText(out bool sleeping)
+        {
+            sleeping = false;
+            if (_nox == null || !P.NestOn.Value) return null;
+            int limit = Limit(_nox);
+            float left;
+            if (_nestLeft >= 0f) { left = _nestLeft; sleeping = true; }
+            else if (_eggs.Count + _pups.Count < limit) left = _nextEgg;
+            else
+            {
+                left = float.MaxValue;
+                foreach (var e in _eggs) left = Mathf.Min(left, e.Left);
+                if (left == float.MaxValue) left = 0;
+            }
+            int s = Mathf.Max(0, Mathf.CeilToInt(left));
+            return $"{_pups.Count}/{limit}  {s / 60}:{s % 60:00}";
+        }
+    }
+}

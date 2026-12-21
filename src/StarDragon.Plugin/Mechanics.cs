@@ -41,6 +41,16 @@ namespace StarDragon
             public Vector3 C;
             public float R, Pull;
             public bool Sat;
+            public float Weight = 1f;   // quanto um abate aqui vale para a execução (filhotes: 1, 0,5, 0,25)
+        }
+        static readonly List<(Vector3 c, float w)> _pupTmp = new List<(Vector3 c, float w)>();
+
+        /// <summary>Raio do campo do Dente deste personagem (0 se ele não tem o item).</summary>
+        public static float FieldRadius(CharacterController cc)
+        {
+            if (cc == null) return 0f;
+            foreach (var o in _owners) if (o.Key == cc.Pointer) return o.Radius;
+            return 0f;
         }
         static readonly Dictionary<IntPtr, float> _satAngle = new Dictionary<IntPtr, float>();
         // Armadura dada pelo item, por personagem: guarda quanto já somou para ajustar só a diferença
@@ -161,6 +171,7 @@ namespace StarDragon
             {
                 _owners.Clear();
                 Hud.Hide();
+                Nest.Reset();
                 if (now >= _nextClean) { _nextClean = now + 5f; CleanSaves(); }
                 return;
             }
@@ -171,7 +182,7 @@ namespace StarDragon
                 _stacks.Clear(); _countedDying.Clear(); _satAngle.Clear(); _armor.Clear(); Aura.Reset(); Fx.Reset();
                 _evtTotal = _evtArea = _animArea = _execs = 0; _nextReport = now + 60f;
                 _storeChecked = false; _loggedRadius = false; _loggedArcanas = false;
-                _grooveClock = 0; _grooveLeft = 0; _noxPullLeft = 0; _dmgClock = 0; Nox.ResetRun();
+                _grooveClock = 0; _grooveLeft = 0; _noxPullLeft = 0; _dmgClock = 0; Nox.ResetRun(); Nest.Reset();
             }
             if (!_storeChecked && now >= _nextFind - 0.5f) EnsureInStore();
 
@@ -179,6 +190,7 @@ namespace StarDragon
             ReadArcanas();
             Nox.Update(_gm);
             FindOwners();
+            Nest.Update(_gm, Time.deltaTime);
             UpdateArmor();
             UpdateHud();
             if (_owners.Count > 0 && now >= _nextReport)
@@ -312,6 +324,10 @@ namespace StarDragon
                 }
             }
             if (o.Rend != null && P.TintAura.Value) Aura.Satellites(o.Rend, sats, satR, Time.deltaTime);
+            // filhotes do Astrelion Nox: o mesmo campo principal, com outro centro
+            _pupTmp.Clear();
+            Nest.PupFields(o.Player, _pupTmp);
+            foreach (var (c, w) in _pupTmp) o.Fields.Add(new Field { O = o, C = c, R = o.Radius, Pull = pull, Weight = w });
         }
 
         static Field BestField(Vector3 pos, out float dist)
@@ -371,7 +387,7 @@ namespace StarDragon
                 if (dying)
                 {
                     // morreu dentro da area (por qualquer arma): conta uma vez por morte
-                    if (_countedDying.Add(en.Pointer)) { AddStack(best); _animArea++; }
+                    if (_countedDying.Add(en.Pointer)) { AddStack(best, field.Weight); _animArea++; }
                     continue;
                 }
                 _countedDying.Remove(en.Pointer); // vivo de novo (inimigos sao reaproveitados pelo jogo)
@@ -489,9 +505,9 @@ namespace StarDragon
             catch { return false; }
         }
 
-        static void AddStack(Owner o)
+        static void AddStack(Owner o, float weight = 1f)
         {
-            float add = o.Evolved ? 2f : 1f;
+            float add = (o.Evolved ? 2f : 1f) * weight;
             add *= Nox.StackMul(o.Player); // Astrelion Nox: acúmulos 25% mais rápidos
             // Linhagem Divina: quanto menos vida, mais cada abate vale (até o dobro com a vida quase zerada)
             if (Bloodline)
@@ -531,7 +547,7 @@ namespace StarDragon
                 var f = BestField(pos, out _);
                 var best = f?.O;
                 _evtTotal++;
-                if (best != null && _countedDying.Add(en.Pointer)) { AddStack(best); _evtArea++; }
+                if (best != null && _countedDying.Add(en.Pointer)) { AddStack(best, f.Weight); _evtArea++; }
             }
             catch { }
         }
@@ -649,7 +665,9 @@ namespace StarDragon
         // ------------------------------------------------------------ contador na tela (HUD do jogo)
         static void UpdateHud()
         {
-            if (!P.ShowHud.Value || _owners.Count == 0) { Hud.Update(null, false); return; }
+            if (!P.ShowHud.Value) { Hud.Update(null, false); Hud.UpdateNest(null, false); return; }
+            Hud.UpdateNest(Nest.HudText(out bool sleeping), sleeping);
+            if (_owners.Count == 0) { Hud.Update(null, false); return; }
             string txt = "";
             bool evo = false;
             for (int i = 0; i < _owners.Count; i++)

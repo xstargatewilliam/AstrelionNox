@@ -262,7 +262,7 @@ namespace StarDragon
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: nível inicial: " + e.Message); }
         }
 
-        static bool Has(CharacterController cc, WeaponType t)
+        internal static bool Has(CharacterController cc, WeaponType t)
         {
             var eq = cc._weaponsManager?.ActiveEquipment;
             if (eq == null) return false;

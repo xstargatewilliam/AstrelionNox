@@ -8,82 +8,112 @@ using Object = UnityEngine.Object;
 namespace StarDragon
 {
     /// <summary>
-    /// Contador da execução no próprio HUD do jogo: copia o ícone e o texto do contador de abates
-    /// (mesma fonte, tamanho e contorno) e coloca logo abaixo do ouro, com o ícone do Dente.
+    /// Indicadores no próprio HUD do jogo: copiam o ícone e o texto do contador de abates (mesma fonte,
+    /// tamanho e contorno). A execução fica logo abaixo do ouro, com o ícone do Dente; o ninho do Astrelion
+    /// Nox fica um degrau abaixo, com o ovo ou o filhote.
     /// </summary>
     internal static class Hud
     {
-        static MainGamePage _page;
-        static GameObject _icon, _label;
-        static TextMeshProUGUI _text;
-        static Image _img;
-        static float _nextFind;
-        static string _last;
-        static bool _failed;
+        sealed class Line
+        {
+            public string Name;
+            public int Step;              // degraus abaixo do contador de abates (2 = logo abaixo do ouro)
+            public Color Color;
+            public GameObject Icon, Label;
+            public TextMeshProUGUI Text;
+            public Image Img;
+            public string Last;
+        }
 
+        static readonly Line _exec = new Line { Name = "StarDragonExec", Step = 2, Color = new Color(0.62f, 0.80f, 1f) };
+        static readonly Line _nest = new Line { Name = "StarDragonNest", Step = 3, Color = new Color(0.62f, 0.80f, 1f) };
+        static MainGamePage _page;
+        static float _nextFind;
+        static bool _failed;
+        static Vector3 _stepOff;
+
+        /// <summary>Execução: texto (null esconde) e se mostra o ícone do Olho.</summary>
         public static void Update(string text, bool evolved)
+        {
+            var sp = evolved && Injector.EyeSprite != null ? Injector.EyeSprite : Injector.FangSprite;
+            Set(_exec, text, sp);
+        }
+
+        /// <summary>Ninho do Astrelion Nox: texto (null esconde) e se os filhotes estão dormindo (ícone do filhote).</summary>
+        public static void UpdateNest(string text, bool sleeping)
+        {
+            var sp = sleeping && Nest.PupSprite != null ? Nest.PupSprite : Nest.EggSprite;
+            Set(_nest, text, sp);
+        }
+
+        public static void Hide()
+        {
+            try { Show(_exec, false); Show(_nest, false); } catch { }
+        }
+
+        static void Set(Line l, string text, Sprite sp)
         {
             if (_failed) return;
             try
             {
-                if (text == null) { Show(false); return; }
-                if (!Build()) return;
-                Show(true);
-                if (text != _last) { _text.text = text; _last = text; }
-                var sp = evolved && Injector.EyeSprite != null ? Injector.EyeSprite : Injector.FangSprite;
-                if (_img != null && sp != null && _img.sprite != sp) _img.sprite = sp;
+                if (text == null) { Show(l, false); return; }
+                if (!Build(l, sp)) return;
+                Show(l, true);
+                if (text != l.Last) { l.Text.text = text; l.Last = text; }
+                if (l.Img != null && sp != null && l.Img.sprite != sp) l.Img.sprite = sp;
             }
-            catch (Exception e) { _failed = true; Mechanics.Log?.LogWarning("Contador na tela desligado: " + e.Message); }
+            catch (Exception e) { _failed = true; Mechanics.Log?.LogWarning("Indicadores na tela desligados: " + e.Message); }
         }
 
-        public static void Hide() { try { Show(false); } catch { } }
-
-        static void Show(bool on)
+        static void Show(Line l, bool on)
         {
-            if (_label != null && !_label.WasCollected && _label.activeSelf != on) _label.SetActive(on);
-            if (_icon != null && !_icon.WasCollected && _icon.activeSelf != on) _icon.SetActive(on);
+            if (l.Label != null && !l.Label.WasCollected && l.Label.activeSelf != on) l.Label.SetActive(on);
+            if (l.Icon != null && !l.Icon.WasCollected && l.Icon.activeSelf != on) l.Icon.SetActive(on);
         }
 
-        static bool Build()
+        static bool Build(Line l, Sprite sp)
         {
-            if (_label != null && !_label.WasCollected && _page != null && !_page.WasCollected) return true;
-            if (Time.unscaledTime < _nextFind) return false;
-            _nextFind = Time.unscaledTime + 1f;
-            _page = Object.FindObjectOfType<MainGamePage>();
-            if (_page == null) return false;
+            if (l.Label != null && !l.Label.WasCollected && _page != null && !_page.WasCollected) return true;
+            if (_page == null || _page.WasCollected)
+            {
+                if (Time.unscaledTime < _nextFind) return false;
+                _nextFind = Time.unscaledTime + 1f;
+                _page = Object.FindObjectOfType<MainGamePage>();
+                if (_page == null) return false;
+            }
             var kills = _page.KillsText;
             var coins = _page._CoinsText;
             var kIcon = _page.KillsIcon;
             if (kills == null) return false;
 
-            // deslocamento: um "degrau" abaixo do ouro (mesmo espaçamento entre abates e ouro)
+            // um "degrau" = o espaçamento entre abates e ouro
             float kY = kills.transform.position.y;
             if (coins != null && Mathf.Abs(coins.transform.position.y - kY) > 0.01f)
-                _off = new Vector3(0, 2f * (coins.transform.position.y - kY), 0);
+                _stepOff = new Vector3(0, coins.transform.position.y - kY, 0);
             else
             {
                 var rt = kills.rectTransform;
-                _off = new Vector3(0, -rt.rect.height * rt.lossyScale.y * 1.1f, 0);
+                _stepOff = new Vector3(0, -rt.rect.height * rt.lossyScale.y * 0.55f, 0);
             }
+            var off = _stepOff * l.Step;
 
-            _label = Clone(kills.gameObject, "StarDragonExecText");
-            _text = _label.GetComponent<TextMeshProUGUI>();
-            _text.color = new Color(0.62f, 0.80f, 1f);
-            _text.raycastTarget = false;
-            _label.transform.position = kills.transform.position + _off;
+            l.Label = Clone(kills.gameObject, l.Name + "Text");
+            l.Text = l.Label.GetComponent<TextMeshProUGUI>();
+            l.Text.color = l.Color;
+            l.Text.raycastTarget = false;
+            l.Label.transform.position = kills.transform.position + off;
 
-            if (kIcon != null && Injector.FangSprite != null)
+            if (kIcon != null && sp != null)
             {
-                _icon = Clone(kIcon.gameObject, "StarDragonExecIcon");
-                _img = _icon.GetComponent<Image>();
-                if (_img != null) { _img.preserveAspect = true; _img.color = Color.white; _img.raycastTarget = false; _img.sprite = Injector.FangSprite; }
-                _icon.transform.position = kIcon.transform.position + _off;
+                l.Icon = Clone(kIcon.gameObject, l.Name + "Icon");
+                l.Img = l.Icon.GetComponent<Image>();
+                if (l.Img != null) { l.Img.preserveAspect = true; l.Img.color = Color.white; l.Img.raycastTarget = false; l.Img.sprite = sp; }
+                l.Icon.transform.position = kIcon.transform.position + off;
             }
-            _last = null;
-            Mechanics.Log?.LogDebug("Contador da execução colocado no HUD (abaixo do ouro).");
+            l.Last = null;
+            Mechanics.Log?.LogDebug($"Indicador {l.Name} colocado no HUD.");
             return true;
         }
-        static Vector3 _off;
 
         /// <summary>Copia só o visual (texto/imagem), sem tradução automática, animações, layout ou filhos.</summary>
         static GameObject Clone(GameObject src, string name)
