@@ -139,8 +139,62 @@ namespace StarDragon
                 }
             }
 
+            KeepNear(nox);
             Animate(nox);
             Gems(nox, dt);
+        }
+
+        /// <summary>Como os chefes: filhote que sai da tela reaparece na borda da tela, do lado em que estava,
+        /// e as gemas guardadas com ele vão junto.</summary>
+        static void KeepNear(CharacterController nox)
+        {
+            if (_pups.Count == 0) return;
+            Camera cam = null;
+            try { cam = Camera.main; } catch { }
+            Vector3 me = nox.transform.position;
+            foreach (var p in _pups)
+            {
+                Vector3 to;
+                if (cam != null)
+                {
+                    var v = cam.WorldToViewportPoint(p.Pos);
+                    if (v.x >= -0.02f && v.x <= 1.02f && v.y >= -0.02f && v.y <= 1.02f) continue; // ainda na tela
+                    // da posição do Astrelion na tela até a direção do filhote, parando a 12% da borda
+                    var c = cam.WorldToViewportPoint(me);
+                    Vector2 dir = new Vector2(v.x - c.x, v.y - c.y);
+                    if (dir.sqrMagnitude < 1e-6f) dir = Vector2.right;
+                    float k = float.MaxValue;
+                    if (dir.x > 0) k = Mathf.Min(k, (0.88f - c.x) / dir.x); else if (dir.x < 0) k = Mathf.Min(k, (0.12f - c.x) / dir.x);
+                    if (dir.y > 0) k = Mathf.Min(k, (0.88f - c.y) / dir.y); else if (dir.y < 0) k = Mathf.Min(k, (0.12f - c.y) / dir.y);
+                    if (k == float.MaxValue || k < 0) k = 0.3f;
+                    var vp = new Vector3(c.x + dir.x * k, c.y + dir.y * k, v.z);
+                    to = cam.ViewportToWorldPoint(vp);
+                    to.z = p.Pos.z;
+                }
+                else
+                {
+                    float d = Vector2.Distance(me, p.Pos);
+                    if (d <= 8f) continue;
+                    to = me + (p.Pos - me).normalized * 5f; to.z = p.Pos.z;
+                }
+                MoveParkedGems(p.Pos, to);
+                p.Pos = to;
+            }
+        }
+
+        static void MoveParkedGems(Vector3 from, Vector3 to)
+        {
+            Vector2 delta = to - from;
+            foreach (var g in _gems)
+            {
+                try
+                {
+                    if (g == null || g.WasCollected || !g.gameObject.activeInHierarchy) continue;
+                    Vector3 gp = g.transform.position;
+                    if (Vector2.Distance(gp, from) <= GemPark + 0.1f) MoveGem(g, gp, delta);
+                }
+                catch { }
+            }
         }
 
         static CharacterController FindNox(GameManager gm)
@@ -300,8 +354,8 @@ namespace StarDragon
                     if (list != null) for (int i = 0; i < list.Count; i++) { var g = list[i]; if (g != null) _gems.Add(g); }
                 }
                 float magnet = MagnetRadius(nox);
-                float reach = 3f * magnet;
                 float field = PupRadius(nox);
+                float reach = Mathf.Max(6f * magnet, 2f * field); // 6x o ímã, e nunca menos que 2x o campo
                 Vector3 me = nox.transform.position;
                 bool[] playerIn = new bool[_pups.Count];
                 for (int k = 0; k < _pups.Count; k++) playerIn[k] = Vector2.Distance(me, _pups[k].Pos) <= field;

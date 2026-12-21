@@ -42,6 +42,7 @@ namespace StarDragon
             public float R, Pull;
             public bool Sat;
             public float Weight = 1f;   // quanto um abate aqui vale para a execução (filhotes: 1, 0,5, 0,25)
+            public bool Pup;            // campo de um filhote do Astrelion Nox
         }
         static readonly List<(Vector3 c, float w)> _pupTmp = new List<(Vector3 c, float w)>();
 
@@ -327,7 +328,7 @@ namespace StarDragon
             // filhotes do Astrelion Nox: o mesmo campo principal, com outro centro
             _pupTmp.Clear();
             Nest.PupFields(o.Player, _pupTmp);
-            foreach (var (c, w) in _pupTmp) o.Fields.Add(new Field { O = o, C = c, R = o.Radius, Pull = pull, Weight = w });
+            foreach (var (c, w) in _pupTmp) o.Fields.Add(new Field { O = o, C = c, R = o.Radius, Pull = pull, Weight = w, Pup = true });
         }
 
         static Field BestField(Vector3 pos, out float dist)
@@ -423,11 +424,17 @@ namespace StarDragon
                 }
 
                 // dano por tique (vida máxima × taxa de execução × segundos do tique)
-                if (dmgTick && maxHp > 0 && hp > 0 && rate > 0 && !IsReaper(en))
+                if (dmgTick && maxHp > 0 && hp > 0 && (rate > 0 || field.Pup) && !IsReaper(en))
                 {
                     float dmg = maxHp * rate * BossFactor(en) * Mathf.Max(0f, p.TickDamageMul.Value) * tickLen;
                     bool boss = false; try { boss = en.IsBossEnemy(); } catch { }
                     if (boss) dmg = Mathf.Min(dmg, maxHp * p.BossTickCap.Value * tickLen); // chefes: no máximo 1%/s
+                    // filhotes: dano mínimo fixo por segundo, que sobe com o nível do Dente (o Olho conta como nível 10)
+                    if (field.Pup && p.NestPupDamage.Value > 0)
+                    {
+                        int lvl = best.Evolved ? 10 : best.Level;
+                        dmg = Mathf.Max(dmg, (p.NestPupDamage.Value + (lvl - 1)) * tickLen);
+                    }
                     if (dmg > 0)
                     {
                         var wt = best.Evolved ? StarDragonPlugin.Eye : StarDragonPlugin.Fang;

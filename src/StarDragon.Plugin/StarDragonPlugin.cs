@@ -18,7 +18,7 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
@@ -32,7 +32,7 @@ namespace StarDragon
         internal ConfigEntry<bool> Enabled, ShowHud, TintAura, ArmorOn, TickDamageOn;
         internal ConfigEntry<bool> BloodlineHp, AstroOn, SarabandeOn, GrooveOn;
         internal ConfigEntry<bool> NoxInstall, NoxFirstLevel, BreathOn, NoxPullOn, NestOn;
-        internal ConfigEntry<float> NestEggInterval, NestHatchTime, NestDuration;
+        internal ConfigEntry<float> NestEggInterval, NestHatchTime, NestDuration, NestPupDamage;
         internal ConfigEntry<int> NestLimit;
         internal ConfigEntry<int> Rarity;
         internal ConfigEntry<float> StacksFor60, ArmorStep, ArmorMax, TickDamageMul;
@@ -135,6 +135,9 @@ namespace StarDragon
             NestDuration = Config.Bind("AstrelionNox", "DuracaoNinho", 90f,
                 "Com o ninho cheio, segundos até os filhotes acordarem e irem embora. O próximo ovo vem um intervalo depois.\n" +
                 "With a full nest, seconds until the hatchlings wake up and leave. The next egg comes one interval later.");
+            NestPupDamage = Config.Bind("AstrelionNox", "DanoFilhotes", 5f,
+                "Dano mínimo por segundo no campo dos filhotes, +1 por nível do Dente (o Olho conta como nível 10). Vale o maior entre esse e a % de execução.\n" +
+                "Minimum damage per second in the hatchlings' fields, +1 per Fang level (the Eye counts as level 10). The higher of this and the execution % applies.");
             NestLimit = Config.Bind("AstrelionNox", "LimiteFilhotes", 2,
                 "Quantos filhotes cabem no mapa (+1 com o Olho do Dragão Estelar, até 3).\n" +
                 "How many hatchlings fit on the map (+1 with the Star Dragon Eye, up to 3).");
