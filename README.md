@@ -1,10 +1,16 @@
-# StarDragon — Dente de Dragão Estelar
+![Astrelion Nox](art/nexus/header.jpg)
 
-![Astrelion Nox](art/astrelion_nox_conceito.png)
+# Astrelion Nox — Dente de Dragão Estelar
 
-Mod para **Vampire Survivors** que adiciona uma arma nova, o **Dente de Dragão Estelar**, sua evolução, o **Olho do Dragão Estelar**, e um personagem novo, o **Astrelion Nox**.
+Mod para **Vampire Survivors** que adiciona uma arma nova, o **Dente de Dragão Estelar**, sua evolução, o **Olho do Dragão Estelar**, e um personagem novo, o dragão **Astrelion Nox**, com o seu ninho de filhotes.
 
 Por **Abaddon Blackstar**. *English below.*
+
+## ⬇️ Baixar / Download
+
+**[Baixe a versão mais recente em Releases](https://github.com/xstargatewilliam/AstrelionNox/releases/latest)**: o arquivo `AstrelionNox-x.y.z.zip`, em **Assets**. O botão verde *Code → Download ZIP* baixa só o código-fonte, não o mod pronto.
+
+**[Download the latest version from Releases](https://github.com/xstargatewilliam/AstrelionNox/releases/latest)**: the `AstrelionNox-x.y.z.zip` file under **Assets**. The green *Code → Download ZIP* button only gets the source code, not the ready-to-use mod.
 
 ## Dente de Dragão Estelar
 
@@ -22,6 +28,8 @@ Começa fraco de propósito: quanto mais cedo você pega, mais ele acumula.
 
 ### Evolução: Olho do Dragão Estelar
 
+![Dente → Olho](art/nexus/evolution.png)
+
 **Dente nível 8 + Orbímã + baú.**
 
 - Área maior e atração mais forte.
@@ -38,6 +46,8 @@ O Dente e o Olho aparecem nas cartas destas arcanas:
 - **VIII – Mad Groove:** a cada 2 minutos, um pulso gravitacional puxa os inimigos de fora da área.
 
 ## Astrelion Nox
+
+<p align="center"><img src="art/nexus/nox_walk.gif" width="320"> <img src="art/nexus/nest.gif" width="320"></p>
 
 Um dragão cósmico que nasceu para usar o Dente. Ele aparece na seleção de personagens, já liberado.
 
@@ -59,7 +69,7 @@ Personagens personalizados funcionam só no modo local.
 ## Instalação
 
 1. Instale o BepInEx 6 IL2CPP na pasta do jogo e abra o jogo uma vez, para ele criar as pastas.
-2. Copie a pasta `StarDragon` para `Vampire Survivors\BepInEx\plugins\`.
+2. Baixe o `AstrelionNox-x.y.z.zip` em [Releases](https://github.com/xstargatewilliam/AstrelionNox/releases/latest), descompacte e copie a pasta `StarDragon` para `Vampire Survivors\BepInEx\plugins\`.
 3. Abra o jogo. O Dente aparece no level-up como qualquer arma, e o Astrelion Nox, na seleção de personagens.
 
 Na primeira abertura, o mod copia o Astrelion Nox para a pasta de personagens personalizados do jogo (`%USERPROFILE%\AppData\LocalLow\poncle\Vampire Survivors\CustomCharacters\AstrelionNox`).
@@ -102,7 +112,7 @@ A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, it
 
 **Requirements:** Vampire Survivors 1.17+ (PC) and BepInEx 6 IL2CPP build be.794 or newer.
 
-**Install:** copy the `StarDragon` folder into `Vampire Survivors\BepInEx\plugins\` and start the game. Options are in `BepInEx\config\abaddon.stardragon.cfg`.
+**Install:** download `AstrelionNox-x.y.z.zip` from [Releases](https://github.com/xstargatewilliam/AstrelionNox/releases/latest), unzip it and copy the `StarDragon` folder into `Vampire Survivors\BepInEx\plugins\` and start the game. Options are in `BepInEx\config\abaddon.stardragon.cfg`.
 
 **Uninstall:** delete `BepInEx\plugins\StarDragon` and `%USERPROFILE%\AppData\LocalLow\poncle\Vampire Survivors\CustomCharacters\AstrelionNox`. Your save is not affected.
 
