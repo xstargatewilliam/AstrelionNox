@@ -18,7 +18,7 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "1.1.2";
+        public const string Version = "1.1.3";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
@@ -29,7 +29,8 @@ namespace StarDragon
         internal string Dir;
 
         // opções públicas (BepInEx\config\abaddon.stardragon.cfg)
-        internal ConfigEntry<bool> Enabled, ShowHud, TintAura, ArmorOn, TickDamageOn;
+        internal ConfigEntry<bool> Enabled, ShowHud, TintAura, ArmorOn, TickDamageOn, SoundOn;
+        internal ConfigEntry<float> SoundVolume;
         internal ConfigEntry<bool> BloodlineHp, AstroOn, SarabandeOn, GrooveOn;
         internal ConfigEntry<bool> NoxInstall, NoxFirstLevel, BreathOn, NoxPullOn, NestOn;
         internal ConfigEntry<float> NestEggInterval, NestHatchTime, NestDuration, NestPupDamage, NestPupSpeed;
@@ -48,7 +49,7 @@ namespace StarDragon
         internal readonly Val<int> AstroExtraFangs = 2;
         internal readonly Val<float> TickSeconds = 1f;
         internal readonly Val<bool> NoxFangStart = true;
-        internal readonly Val<float> BreathPower = 2f, BreathBonus = 1f, BreathScale = 5f, BreathHueShift = 190f;
+        internal readonly Val<float> BreathPower = 2f, BreathBonus = 1f, BreathScale = 1f, BreathHueShift = 190f;
         internal readonly Val<float> BossTickCap = 0.01f; // chefes perdem no máximo 1% da vida máxima por segundo no dano por tique
         internal readonly Val<float> NoxStackBonus = 0.25f, NoxRerollStep = 20f, NoxPullDuration = 1.5f, NoxPullForce = 14f;
         internal readonly Val<int> NoxRerollMax = 4;
@@ -71,6 +72,14 @@ namespace StarDragon
             TintAura = Config.Bind("Geral", "AuraEstelar", true,
                 "Aura estelar animada em volta do personagem. Desligado, usa a aura simples do Alho.\n" +
                 "Animated starry aura around the character. When off, the plain Garlic aura is used.");
+
+            // Som / Sound
+            SoundOn = Config.Bind("Som", "Ligado", true,
+                "Sons do mod: disparo e acerto do Sopro Estelar e execução do Dente e do Olho.\n" +
+                "Mod sounds: Star Breath shot and hit, and Fang and Eye executions.");
+            SoundVolume = Config.Bind("Som", "Volume", 0.7f,
+                "Volume dos sons do mod (0 a 1), além do volume de efeitos do jogo.\n" +
+                "Volume of the mod's sounds (0 to 1), on top of the game's effects volume.");
 
             // Execução / Execution
             StacksFor60 = Config.Bind("Execucao", "AcumulosPara60", 3800f,
@@ -118,8 +127,8 @@ namespace StarDragon
                 "Ganha 1 nível logo no começo da partida.\n" +
                 "Gains 1 level right at the start of the run.");
             BreathOn = Config.Bind("AstrelionNox", "SoproEstelar", true,
-                "Bola de fogo azul escondida. O dano dela é multiplicado por (1 + execução × 5): com 60% de execução, 4 vezes.\n" +
-                "Hidden blue fireball. Its damage is multiplied by (1 + execution × 5): at 60% execution, 4 times.");
+                "Bola de fogo azul escondida que vai no inimigo mais perto. O dano dela é multiplicado por (1 + execução): com 15% de execução, 1,15 vez.\n" +
+                "Hidden blue fireball that flies at the nearest enemy. Its damage is multiplied by (1 + execution): at 15% execution, 1.15 times.");
             NoxPullOn = Config.Bind("AstrelionNox", "PuxaoDoPentagrama", true,
                 "Com o Pentagrama, cada disparo puxa os inimigos do mapa inteiro. Só vale com uma das duas armas evoluída: o Olho do Dragão Estelar ou a Lua Deslumbrante.\n" +
                 "With the Pentagram, every cast pulls in the enemies of the whole map. Only works once either weapon is evolved: the Star Dragon Eye or Gorgeous Moon.");
@@ -149,6 +158,8 @@ namespace StarDragon
             Injector.LoadSprites(Dir);
             Art.Load(Dir);
             Nest.Load(Dir);
+            global::StarDragon.Breath.Load(Dir);
+            Sfx.Load(Dir);
 
             var h = new Harmony(Guid);
             try
@@ -162,6 +173,7 @@ namespace StarDragon
             Evo.Install(h);
             Nox.Hook(h);
             global::StarDragon.Breath.Hook(h);
+            Sfx.Hook(h);
             Nox.Install(Dir);
             AddComponent<StarDragonHost>();
             Log.LogInfo($"StarDragon {Version} carregado.");

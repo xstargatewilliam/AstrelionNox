@@ -43,6 +43,7 @@
     <Reference Include="Sirenix.Serialization"><HintPath>$(BepInExDir)\interop\Sirenix.Serialization.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Sirenix.Utilities"><HintPath>$(BepInExDir)\interop\Sirenix.Utilities.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.Mathematics"><HintPath>$(BepInExDir)\interop\Unity.Mathematics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(BepInExDir)\interop\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(BepInExDir)\interop\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VampireSurvivors.Runtime"><HintPath>$(BepInExDir)\interop\VampireSurvivors.Runtime.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
@@ -54,7 +55,7 @@
   <!-- Depois de compilar, copia o mod e os icones para BepInEx\plugins\StarDragon -->
   <Target Name="CopyToGamePlugins" AfterTargets="Build" Condition="'$(CopyToGame)' == 'true'">
     <ItemGroup>
-      <ModFiles Include="$(TargetDir)StarDragon.dll;$(MSBuildThisFileDirectory)assets\*.png" />
+      <ModFiles Include="$(TargetDir)StarDragon.dll;$(MSBuildThisFileDirectory)assets\*.png;$(MSBuildThisFileDirectory)assets\*.wav" />
     </ItemGroup>
     <MakeDir Directories="$(PluginOutDir)" />
     <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(PluginOutDir)" SkipUnchangedFiles="false" />

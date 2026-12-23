@@ -53,7 +53,7 @@ Um dragão cósmico que nasceu para usar o Dente. Ele aparece na seleção de pe
 
 - **Atributos:** 70 de Vida Máx, Magnetismo +30%, 1 Rerrolagem.
 - **Começa com o Dente de Dragão Estelar** e ganha 1 nível logo no começo da partida, para escolher uma arma.
-- **Sopro Estelar:** uma bola de fogo azul escondida, que não ocupa espaço de arma. O dano dela é multiplicado por (1 + execução × 5): com 60% de execução, 4 vezes.
+- **Sopro Estelar:** uma estrela cadente escondida (com o comportamento da Varinha de Fogo), que não ocupa espaço de arma e vai no inimigo mais perto. O dano dela é multiplicado por (1 + execução): com 15% de execução, 1,15 vez.
 - **Execução 25% mais rápida.**
 - **Com o Olho:** em vez dos Dentes-cometa, ovos brilhantes giram em volta dele (só o visual muda).
 - **Ninho:** a cada 90 segundos ele bota um ovo onde estiver (o primeiro aos 30 segundos). Em 30 segundos o ovo choca um filhote dormindo, que fica parado com o mesmo campo do Dente: puxa, executa e causa dano por segundo (no mínimo 5, +1 por nível do Dente). Ele voa dormindo atrás de você, 10% mais rápido que os inimigos, e para na borda do seu campo; se mesmo assim ficar fora da tela, reaparece na borda, como os chefes. Cabem 2 filhotes no mapa, ou 3 com o Olho. Abates no campo dos filhotes valem 100%, 50% e 25% para a execução. Cada filhote atrai as gemas de experiência e as moedas num raio de 6× o seu Magnetismo (no mínimo o dobro do campo) e as guarda até você entrar no campo dele. Com o ninho cheio, 90 segundos depois os filhotes acordam e vão embora, e o ciclo recomeça. Um indicador abaixo da execução mostra os filhotes e o tempo até o próximo ovo ou até eles acordarem.
@@ -84,6 +84,7 @@ Depois da primeira abertura, as opções ficam em `BepInEx\config\abaddon.stardr
 | Seção | Opções |
 |---|---|
 | `Geral` | ligar ou desligar o Dente, raridade no level-up, taxa na tela, aura estelar |
+| `Som` | ligar ou desligar os sons do mod e o volume deles |
 | `Execucao` | quantos abates levam a execução a 60% |
 | `Dano` | ligar ou desligar o dano por segundo e o multiplicador |
 | `Armadura` | ligar ou desligar, % por ponto e máximo |
@@ -106,7 +107,7 @@ A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, it
 
 **Astrelion Nox**
 - 70 Max Health, +30% Magnet, 1 Reroll.
-- Starts with the Fang, gains 1 level at the start of the run, and has a hidden blue fireball (Star Breath) whose damage is multiplied by (1 + execution × 5).
+- Starts with the Fang, gains 1 level at the start of the run, and has a hidden shooting star (Star Breath, based on the Fire Wand) that flies at the nearest enemy, with its damage multiplied by (1 + execution).
 - **Nest:** every 90 seconds he lays an egg (the first at 30 seconds). Each egg hatches in 30 seconds into a sleeping hatchling with the Fang's field: it pulls, executes and deals damage per second (at least 5, +1 per Fang level). It flies after you while asleep, 10% faster than the enemies, and stops at the edge of your field; if it still ends up off-screen, it reappears at the screen edge, like bosses do. Up to 2 hatchlings (3 with the Eye); kills in their fields count 100%, 50% and 25% for the execution. Hatchlings pull in experience gems and coins within 6× your Magnet (at least twice their field) and keep them until you step into their field. With a full nest, they wake up and leave after 90 seconds, and the cycle starts again.
 - Execution grows 25% faster, +1 Reroll every 20% of execution, and once the Fang becomes the Eye, or the Pentagram becomes Gorgeous Moon, every Pentagram cast pulls in the enemies of the whole map.
 - Custom characters are local only.
@@ -130,4 +131,4 @@ A compilação copia o mod para `BepInEx\plugins\StarDragon`. Para só compilar,
 
 ## Arte
 
-Toda a arte do mod é original: ícones, aura, efeitos, o Astrelion Nox e a arte conceitual. O Sopro Estelar usa o desenho da Varinha de Fogo do próprio jogo, recolorido de azul durante a partida (nenhum arquivo do jogo vai junto com o mod). Os desenhos em alta resolução ficam em `art/`.
+Toda a arte do mod é original: ícones, aura, efeitos, a estrela cadente do Sopro Estelar, o Astrelion Nox e a arte conceitual. Nenhum arquivo do jogo vai junto com o mod. Os desenhos em alta resolução ficam em `art/`.

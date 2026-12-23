@@ -59,6 +59,8 @@ namespace StarDragon
         static readonly Dictionary<IntPtr, ArmorGiven> _armor = new Dictionary<IntPtr, ArmorGiven>();
 
         static GameManager _gm;
+
+        public static GameManager Game => _gm;
         static IntPtr _runKey;
         static float _nextFind, _nextClean;
         static bool _storeChecked, _eventHooked, _eventFailed, _loggedRadius;
@@ -419,6 +421,7 @@ namespace StarDragon
                         try { alive = en.Hp > 0 && !en.IsPlayingDeathAnimation(); } catch { }
                         if (alive) { try { en.Kill(wt); } catch { } }
                         Fx.Execute(en, best.Evolved);
+                        Sfx.Play(best.Evolved ? Sfx.Kind.ExecEye : Sfx.Kind.ExecFang);
                         continue;
                     }
                 }

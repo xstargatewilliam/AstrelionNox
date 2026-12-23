@@ -12,13 +12,13 @@ namespace StarDragon
 {
     /// <summary>
     /// Sopro Estelar: bola de fogo escondida do Astrelion Nox (Varinha de Fogo com 1 só bola).
-    /// Desenho recolorido em azul cósmico; o dano da bola é multiplicado por (1 + execução × 5).
+    /// Desenho recolorido em azul cósmico; mira no inimigo mais perto; dano × (1 + execução).
     /// Funciona mesmo sem o Dente (aí o extra é zero e fica só o dano da bola).
     /// </summary>
     internal static class Breath
     {
         static StarDragonPlugin P => StarDragonPlugin.Instance;
-        sealed class Tracked { public FireballProjectile Proj; public SpriteRenderer Sr; public Sprite Original; }
+        sealed class Tracked { public FireballProjectile Proj; public SpriteRenderer Sr; public Sprite Original; public bool Aimed; }
         static readonly Dictionary<IntPtr, Tracked> _live = new Dictionary<IntPtr, Tracked>();
         static readonly Dictionary<IntPtr, Sprite> _recolored = new Dictionary<IntPtr, Sprite>();
         static readonly HashSet<IntPtr> _recolorFailed = new HashSet<IntPtr>();
@@ -62,7 +62,10 @@ namespace StarDragon
                 var sr = __instance.GetComponentInChildren<SpriteRenderer>(true);
                 if (sr == null) return;
                 if (!_live.ContainsKey(key)) _live[key] = new Tracked { Proj = __instance, Sr = sr, Original = sr.sprite };
+                _live[key].Aimed = false;
                 Apply(_live[key]);
+                Sfx.Play(Sfx.Kind.Shot);
+                AimNearest(__instance);
             }
             catch { }
         }
@@ -78,6 +81,8 @@ namespace StarDragon
                 bool alive = false;
                 try { alive = t.Proj != null && !t.Proj.WasCollected && t.Proj.gameObject.activeInHierarchy && t.Sr != null && !t.Sr.WasCollected; } catch { }
                 if (!alive) { (dead ??= new List<IntPtr>()).Add(kv.Key); continue; }
+                // mira de novo no 1º quadro, caso a arma tenha trocado a direção depois de criar a bola
+                if (!t.Aimed) { t.Aimed = true; AimNearest(t.Proj); }
                 Apply(t);
             }
             if (dead != null) foreach (var k in dead) _live.Remove(k);
@@ -85,10 +90,81 @@ namespace StarDragon
 
         public static void Reset() { _live.Clear(); }
 
+        // ------------------------------------------------------------ estrela cadente (arte do mod)
+        const int StarFps = 11;
+        static readonly List<(byte[] px, int w, int h)> _starPx = new List<(byte[] px, int w, int h)>();
+        static Sprite[] _star;
+        static readonly HashSet<IntPtr> _starPtrs = new HashSet<IntPtr>();
+
+        /// <summary>Lê os quadros da estrela cadente (estrela_cadente_0..N.png); sem eles, a bola de fogo é só recolorida.</summary>
+        public static void Load(string dir)
+        {
+            _starPx.Clear();
+            for (int i = 0; i < 16; i++)
+            {
+                var path = System.IO.Path.Combine(dir ?? ".", $"estrela_cadente_{i}.png");
+                if (!System.IO.File.Exists(path)) break;
+                try { var px = Png.Decode(System.IO.File.ReadAllBytes(path), out int w, out int h); _starPx.Add((px, w, h)); }
+                catch (Exception e) { Mechanics.Log?.LogWarning("Sopro Estelar: " + path + ": " + e.Message); break; }
+            }
+        }
+
+        /// <summary>Cria os quadros com o mesmo tamanho no mundo que a bola de fogo original tinha.</summary>
+        static Sprite[] StarSprites(Sprite original)
+        {
+            if (_star != null) return _star;
+            if (_starPx.Count == 0 || original == null) return null;
+            try
+            {
+                float worldW = original.rect.width / Mathf.Max(1f, original.pixelsPerUnit);
+                var arr = new Sprite[_starPx.Count];
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    var (px, w, h) = _starPx[i];
+                    var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            int o = ((h - 1 - y) * w + x) * 4;
+                            tex.SetPixel(x, y, new Color(px[o] / 255f, px[o + 1] / 255f, px[o + 2] / 255f, px[o + 3] / 255f));
+                        }
+                    tex.Apply(false, false);
+                    tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp; tex.hideFlags = HideFlags.HideAndDontSave;
+                    float ppu = w / Mathf.Max(0.05f, worldW * 1.15f); // um pouco maior que a bola original
+                    var sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.62f, 0.5f), ppu, 0, SpriteMeshType.FullRect);
+                    sp.name = "stardragon_estrela_cadente_" + i; sp.hideFlags = HideFlags.HideAndDontSave;
+                    arr[i] = sp; _starPtrs.Add(sp.Pointer);
+                }
+                _star = arr;
+                Mechanics.Log?.LogDebug($"Sopro Estelar: estrela cadente com {arr.Length} quadros.");
+            }
+            catch (Exception e) { _starPx.Clear(); Mechanics.Log?.LogWarning("Sopro Estelar: estrela cadente desligada: " + e.Message); }
+            return _star;
+        }
+
         static void Apply(Tracked t)
         {
             var cur = t.Sr.sprite;
             if (cur == null) return;
+            if (_starPx.Count > 0)
+            {
+                if (!_starPtrs.Contains(cur.Pointer)) t.Original = cur;
+                var frames = StarSprites(t.Original);
+                if (frames != null)
+                {
+                    int i = (int)(Time.time * StarFps) % frames.Length;
+                    t.Sr.sprite = frames[i];
+                    t.Sr.color = Color.white;
+                    // a cabeça da estrela aponta para onde a bola vai
+                    try
+                    {
+                        Vector2 v = t.Proj.Velocity;
+                        if (v.sqrMagnitude > 1e-6f) t.Sr.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg);
+                    }
+                    catch { }
+                    return;
+                }
+            }
             foreach (var s in _recolored.Values) if (s != null && s.Pointer == cur.Pointer) return; // já é azul
             if (t.Original == null || !_recolored.ContainsKey(t.Original.Pointer)) t.Original = cur;
             var blue = Recolor(cur);
@@ -150,12 +226,48 @@ namespace StarDragon
             }
         }
 
+        // ------------------------------------------------------------ mira
+        /// <summary>Em vez de uma direção aleatória (Varinha de Fogo), a bola vai no inimigo vivo mais perto do personagem.</summary>
+        static void AimNearest(FireballProjectile proj)
+        {
+            try
+            {
+                var owner = proj.Weapon?.Owner;
+                var list = Mechanics.Game?._stage?._spawnedEnemies;
+                if (owner == null || list == null) return;
+                Vector3 me = owner.transform.position;
+                EnemyController best = null; float bd = float.MaxValue;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var en = list[i];
+                    if (en == null || en.WasCollected || !en.gameObject.activeInHierarchy) continue;
+                    try { if (en.Hp <= 0) continue; } catch { }
+                    float d = ((Vector2)(en.transform.position - me)).sqrMagnitude;
+                    if (d < bd) { bd = d; best = en; }
+                }
+                if (best == null) return;
+                Vector2 v = proj.Velocity;
+                float spd = v.magnitude;
+                if (spd < 0.01f) spd = Mathf.Max(0.01f, proj.ProjectileSpeed);
+                Vector2 dir = ((Vector2)(best.transform.position - proj.transform.position)).normalized;
+                if (dir.sqrMagnitude < 0.5f) return;
+                // mantém a mesma diferença entre o desenho e a direção que o jogo usa
+                float oldAng = v.sqrMagnitude > 1e-6f ? proj.AngleFromVelocity(v) : 0f;
+                float rotOff = proj.transform.eulerAngles.z - oldAng;
+                var nv = dir * spd;
+                proj.SetVelocity(nv);
+                proj.transform.rotation = Quaternion.Euler(0, 0, proj.AngleFromVelocity(nv) + rotOff);
+            }
+            catch { }
+        }
+
         // ------------------------------------------------------------ dano extra
         static void AfterHit(FireballProjectile __instance, IDamageable __0)
         {
             try
             {
                 if (__0 == null || !IsBreath(__instance)) return;
+                Sfx.Play(Sfx.Kind.Hit);
                 float mul = Mathf.Max(0f, P.BreathBonus.Value);
                 if (mul <= 0) return;
                 var en = __0.TryCast<EnemyController>();
@@ -165,7 +277,7 @@ namespace StarDragon
                 if (rate <= 0) return;
                 float hp = en.Hp;
                 if (hp <= 0) return;
-                // multiplica a própria bola: dano total = dano da bola × (1 + execução × 5)
+                // multiplica a própria bola: dano total = dano da bola × (1 + execução); 15% de execução = 1,15×
                 float hit = Mathf.Max(0f, __instance.Weapon.PPower()) * 10f;
                 float bonus = hit * rate * P.BreathScale.Value * mul;
                 if (bonus <= 0) return;
