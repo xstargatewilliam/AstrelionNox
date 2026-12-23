@@ -19,7 +19,7 @@ namespace StarDragon
     /// </summary>
     internal static class Nest
     {
-        const float FirstEgg = 30f;          // o primeiro ovo cai aos 30 s de partida
+        const float FirstEgg = 20f;          // o primeiro ovo cai aos 20 s de partida
         const float GemSpeed = 6f;           // velocidade das gemas indo para o filhote (unidades/s)
         const float GemPark = 0.25f;         // distância em que a gema fica parada junto do filhote
         const float GemScan = 0.2f;          // intervalo de releitura das gemas do mapa
@@ -43,6 +43,8 @@ namespace StarDragon
         static CharacterController _nox;
         static float _nextEgg = FirstEgg, _nestLeft = -1f, _nextGemScan, _fadeT;
         static bool _gemFailed;
+        static int _diagTotal, _diagCount;
+        static float _diagNext;
         static Sprite _eggSprite, _pupSprite;
 
         // ------------------------------------------------------------ arte
@@ -87,7 +89,7 @@ namespace StarDragon
             foreach (var t in _pups) Destroy(t);
             foreach (var t in _fading) Destroy(t);
             _eggs.Clear(); _pups.Clear(); _fading.Clear(); _gems.Clear();
-            _nox = null; _nextEgg = FirstEgg; _nestLeft = -1f; _nextGemScan = 0; _mobSpeed = -1f; _mobLast.Clear();
+            _nox = null; _nextEgg = FirstEgg; _nestLeft = -1f; _nextGemScan = 0; _mobSpeed = -1f; _mobLast.Clear(); _diagCount = 0; _diagNext = 0; _gemFailed = false;
         }
 
         static int Limit(CharacterController nox)
@@ -114,9 +116,17 @@ namespace StarDragon
             _nox = nox;
 
             int limit = Limit(nox);
+            float hatch = Mathf.Max(1f, P.NestHatchTime.Value);
             if (_nestLeft >= 0f)
             {
                 _nestLeft -= dt;
+                // revezamento: na reta final do ninho cheio, ele já bota os ovos da próxima ninhada (um a cada 3 s),
+                // que chocam assim que os filhotes atuais vão embora; a janela sem filhotes fica quase zero
+                if (_nestLeft <= hatch && _eggs.Count < limit)
+                {
+                    _nextEgg -= dt;
+                    if (_nextEgg <= 0f) { Lay(nox); _nextEgg = 3f; }
+                }
                 if (_nestLeft <= 0f) { WakeAll(); _nestLeft = -1f; _nextEgg = Mathf.Max(1f, P.NestEggInterval.Value); }
             }
             else if (_eggs.Count + _pups.Count < limit)
@@ -130,11 +140,14 @@ namespace StarDragon
                 var e = _eggs[i];
                 e.Left -= dt;
                 if (e.Left > 0f) continue;
+                if (_nestLeft >= 0f) { e.Left = 0f; continue; } // ovo da próxima ninhada espera os atuais irem embora
+                if (_pups.Count >= limit) { e.Left = 0f; continue; }
                 _eggs.RemoveAt(i);
                 Hatch(e);
                 if (_pups.Count >= limit && _nestLeft < 0f)
                 {
                     _nestLeft = Mathf.Max(1f, P.NestDuration.Value);
+                    _nextEgg = 0f; // a próxima ninhada começa assim que abrir a reta final
                     Mechanics.Log?.LogDebug($"Ninho cheio ({_pups.Count}): filhotes acordam em {_nestLeft:0} s.");
                 }
             }
@@ -411,8 +424,8 @@ namespace StarDragon
         }
 
         // ------------------------------------------------------------ gemas de experiência
-        /// <summary>Gemas e moedas num raio de 6× o Magnetismo do personagem voam para o filhote mais perto e ficam
-        /// com ele; quando o jogador entra no campo do filhote, elas vão para o jogador.</summary>
+        /// <summary>Gemas e moedas num raio de 6× o Magnetismo do personagem voam para o filhote mais perto e,
+        /// quando chegam nele, seguem direto para o Astrelion.</summary>
         static void Gems(CharacterController nox, float dt)
         {
             if (_gemFailed || _pups.Count == 0 || dt <= 0f) return;
@@ -422,17 +435,25 @@ namespace StarDragon
                 {
                     _nextGemScan = Time.unscaledTime + GemScan;
                     _gems.Clear();
-                    var arr = new ItemType[] { ItemType.GEM, ItemType.COIN, ItemType.COINBAG1, ItemType.COINBAG2, ItemType.COINBAGMAX };
-                    var list = PickupManager.GetAllPickupsOfTypes(arr);
-                    if (list != null) for (int i = 0; i < list.Count; i++) { var g = list[i]; if (g != null) _gems.Add(g); }
+                    // lista geral de itens no chão do jogo, filtrada por tipo (gemas de experiência e moedas)
+                    var list = PickupManager.Pickups;
+                    int total = list?.Count ?? 0;
+                    for (int i = 0; i < total; i++)
+                    {
+                        var g = list[i];
+                        if (g == null || g.WasCollected) continue;
+                        ItemType ty;
+                        try { ty = g.PickupType; } catch { continue; }
+                        if (ty == ItemType.GEM || ty == ItemType.COIN || ty == ItemType.COINBAG1 || ty == ItemType.COINBAG2 || ty == ItemType.COINBAGMAX) _gems.Add(g);
+                    }
+                    _diagTotal = total;
                 }
                 float magnet = MagnetRadius(nox);
                 float field = PupRadius(nox);
                 float reach = Mathf.Max(6f * magnet, 2f * field); // 6x o ímã, e nunca menos que 2x o campo
                 Vector3 me = nox.transform.position;
-                bool[] playerIn = new bool[_pups.Count];
-                for (int k = 0; k < _pups.Count; k++) playerIn[k] = Vector2.Distance(me, _pups[k].Pos) <= field;
 
+                int inReach = 0, moved = 0;
                 foreach (var g in _gems)
                 {
                     if (g == null || g.WasCollected || !g.gameObject.activeInHierarchy) continue;
@@ -447,15 +468,23 @@ namespace StarDragon
                         if (d <= reach && d < bd) { bd = d; best = k; }
                     }
                     if (best < 0) continue;
+                    inReach++;
                     if (bd <= GemPark + 0.05f)
                     {
-                        // guardada com o filhote: só vai para o jogador quando ele entra no campo
-                        if (playerIn[best]) { try { g.GoToThePlayer(); } catch { } }
+                        // chegou no filhote: segue direto para o Astrelion (o filhote não guarda nada)
+                        try { g.GoToThePlayer(); } catch { }
                         continue;
                     }
                     float step = Mathf.Min(GemSpeed * dt, bd - GemPark);
                     var dir = ((Vector2)(_pups[best].Pos - gp)).normalized * step;
                     MoveGem(g, gp, dir);
+                    moved++;
+                }
+                // diagnóstico curto no log (3 vezes por partida), para saber se as gemas estão sendo achadas
+                if (_diagCount < 3 && Time.unscaledTime >= _diagNext)
+                {
+                    _diagCount++; _diagNext = Time.unscaledTime + 20f;
+                    Mechanics.Log?.LogInfo($"Ninho: {_diagTotal} itens no chão, {_gems.Count} gemas/moedas, {inReach} no alcance dos filhotes, {moved} indo para eles (alcance {reach:0.0}, ímã {magnet:0.00}, campo {field:0.0}).");
                 }
             }
             catch (Exception e) { _gemFailed = true; Mechanics.Log?.LogWarning("Ninho: gemas desligadas: " + e.Message); }

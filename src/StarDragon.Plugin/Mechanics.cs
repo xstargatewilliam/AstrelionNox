@@ -330,7 +330,7 @@ namespace StarDragon
             // filhotes do Astrelion Nox: o mesmo campo principal, com outro centro
             _pupTmp.Clear();
             Nest.PupFields(o.Player, _pupTmp);
-            foreach (var (c, w) in _pupTmp) o.Fields.Add(new Field { O = o, C = c, R = o.Radius, Pull = pull, Weight = w, Pup = true });
+            foreach (var (c, w) in _pupTmp) o.Fields.Add(new Field { O = o, C = c, R = o.Radius, Pull = pull * Mathf.Max(0f, P.NestPupPull.Value), Weight = w, Pup = true });
         }
 
         static Field BestField(Vector3 pos, out float dist)
@@ -406,6 +406,7 @@ namespace StarDragon
                     {
                         var wt = best.Evolved ? StarDragonPlugin.Eye : StarDragonPlugin.Fang;
                         // dano igual a vida restante: o jogo conta o dano no relatório e mostra o brilho azul
+                        BlueNumbers.Mark(pos);
                         try { en.GetDamaged(hp + 1f, VampireSurvivors.Data.HitVfxType.Blue, 0f, wt, false); _execs++; } catch { }
                         // o relatorio soma o dano registrado na propria arma (como os projeteis fazem)
                         try { best.Weapon?.AddStatsInflictedDamage(hp); } catch { }
@@ -441,6 +442,7 @@ namespace StarDragon
                     if (dmg > 0)
                     {
                         var wt = best.Evolved ? StarDragonPlugin.Eye : StarDragonPlugin.Fang;
+                        BlueNumbers.Mark(pos);
                         try { en.GetDamaged(dmg, VampireSurvivors.Data.HitVfxType.Blue, 0f, wt, false); } catch { }
                         try { best.Weapon?.AddStatsInflictedDamage(Mathf.Min(dmg, hp)); } catch { }
                     }

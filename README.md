@@ -56,7 +56,7 @@ Um dragão cósmico que nasceu para usar o Dente. Ele aparece na seleção de pe
 - **Sopro Estelar:** uma estrela cadente escondida (com o comportamento da Varinha de Fogo), que não ocupa espaço de arma e vai no inimigo mais perto. O dano dela é multiplicado por (1 + execução): com 15% de execução, 1,15 vez.
 - **Execução 25% mais rápida.**
 - **Com o Olho:** em vez dos Dentes-cometa, ovos brilhantes giram em volta dele (só o visual muda).
-- **Ninho:** a cada 90 segundos ele bota um ovo onde estiver (o primeiro aos 30 segundos). Em 30 segundos o ovo choca um filhote dormindo, que fica parado com o mesmo campo do Dente: puxa, executa e causa dano por segundo (no mínimo 5, +1 por nível do Dente). Ele voa dormindo atrás de você, 10% mais rápido que os inimigos, e para na borda do seu campo; se mesmo assim ficar fora da tela, reaparece na borda, como os chefes. Cabem 2 filhotes no mapa, ou 3 com o Olho. Abates no campo dos filhotes valem 100%, 50% e 25% para a execução. Cada filhote atrai as gemas de experiência e as moedas num raio de 6× o seu Magnetismo (no mínimo o dobro do campo) e as guarda até você entrar no campo dele. Com o ninho cheio, 90 segundos depois os filhotes acordam e vão embora, e o ciclo recomeça. Um indicador abaixo da execução mostra os filhotes e o tempo até o próximo ovo ou até eles acordarem.
+- **Ninho:** ele bota um ovo onde estiver aos 20 segundos e outro a cada 30 segundos até encher o ninho. Cada ovo choca em 20 segundos um filhote dormindo, que voa atrás de você com o mesmo campo do Dente, com atração 2,5× mais forte: puxa, executa e causa dano por segundo (no mínimo 5, +1 por nível do Dente). Cabem 2 filhotes, ou 3 com o Olho. Abates no campo deles valem 100%, 50% e 25% para a execução. Eles atraem gemas de experiência e moedas num raio de 6× o seu Magnetismo (no mínimo o dobro do campo) e mandam tudo direto para você. Com o ninho cheio, eles ficam 120 segundos; nos últimos 20, ele já bota a próxima ninhada, que choca quando eles vão embora, então quase não fica tempo sem filhotes. Um indicador abaixo da execução mostra os filhotes e o tempo até o próximo ovo ou até eles acordarem.
 - **+1 Rerrolagem a cada 20% de execução**, até 5 no total.
 - **Com o Pentagrama:** depois que o Dente vira Olho, ou que o Pentagrama vira Lua Deslumbrante, cada disparo puxa os inimigos do mapa inteiro até o anel (chefes ficam de fora).
 
@@ -65,7 +65,7 @@ Personagens personalizados funcionam só no modo local.
 ## Requisitos
 
 - **Vampire Survivors 1.17** ou mais novo (PC).
-- **BepInEx 6 IL2CPP**, build **be.794** ou mais nova. Builds anteriores não abrem o jogo a partir da versão 1.17.
+- **BepInEx 6 IL2CPP**, build **be.794** ou mais nova. Builds anteriores não abrem o jogo a partir da versão 1.17. Download direto do build 794: [BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794](https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip). Descompacte o conteúdo dentro da pasta do jogo (onde fica o `VampireSurvivors.exe`).
 
 ## Instalação
 
@@ -108,11 +108,11 @@ A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, it
 **Astrelion Nox**
 - 70 Max Health, +30% Magnet, 1 Reroll.
 - Starts with the Fang, gains 1 level at the start of the run, and has a hidden shooting star (Star Breath, based on the Fire Wand) that flies at the nearest enemy, with its damage multiplied by (1 + execution).
-- **Nest:** every 90 seconds he lays an egg (the first at 30 seconds). Each egg hatches in 30 seconds into a sleeping hatchling with the Fang's field: it pulls, executes and deals damage per second (at least 5, +1 per Fang level). It flies after you while asleep, 10% faster than the enemies, and stops at the edge of your field; if it still ends up off-screen, it reappears at the screen edge, like bosses do. Up to 2 hatchlings (3 with the Eye); kills in their fields count 100%, 50% and 25% for the execution. Hatchlings pull in experience gems and coins within 6× your Magnet (at least twice their field) and keep them until you step into their field. With a full nest, they wake up and leave after 90 seconds, and the cycle starts again.
+- **Nest:** he lays an egg at 20 seconds and another every 30 seconds until the nest is full. Each egg hatches in 20 seconds into a sleeping hatchling that flies after you with the Fang's field and a 2.5× stronger pull: it pulls, executes and deals damage per second (at least 5, +1 per Fang level). Up to 2 hatchlings (3 with the Eye); kills in their fields count 100%, 50% and 25% for the execution. They pull in experience gems and coins within 6× your Magnet (at least twice their field) and send them straight to you. A full nest stays for 120 seconds; in the last 20 he already lays the next clutch, which hatches as they leave, so you are almost never without hatchlings.
 - Execution grows 25% faster, +1 Reroll every 20% of execution, and once the Fang becomes the Eye, or the Pentagram becomes Gorgeous Moon, every Pentagram cast pulls in the enemies of the whole map.
 - Custom characters are local only.
 
-**Requirements:** Vampire Survivors 1.17+ (PC) and BepInEx 6 IL2CPP build be.794 or newer.
+**Requirements:** Vampire Survivors 1.17+ (PC) and BepInEx 6 IL2CPP build be.794 or newer ([direct download of build 794](https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip); unzip it into the game folder, next to `VampireSurvivors.exe`).
 
 **Install:** download `AstrelionNox-x.y.z.zip` from [Releases](https://github.com/xstargatewilliam/AstrelionNox/releases/latest), unzip it and copy the `StarDragon` folder into `Vampire Survivors\BepInEx\plugins\` and start the game. Options are in `BepInEx\config\abaddon.stardragon.cfg`.
 
