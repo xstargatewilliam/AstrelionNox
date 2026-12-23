@@ -9,23 +9,29 @@ using Object = UnityEngine.Object;
 namespace StarDragon
 {
     /// <summary>
-    /// Sons do mod (arquivos WAV do próprio mod): disparo e acerto do Sopro Estelar e execução do Dente e do Olho.
-    /// Seguem o volume de efeitos do jogo, têm volume próprio no menu e um limite de repetição para não virar barulho.
+    /// Sons do mod (arquivos WAV do próprio mod): disparo e acerto do Sopro Estelar, execução do Dente e do Olho,
+    /// e ovo, filhote e partida do ninho. Seguem o volume de efeitos do jogo, têm volume próprio no menu e um limite
+    /// de repetição para não virar barulho. A execução tem prioridade: logo depois dela, disparo e acerto ficam mudos.
+    /// Um som cujo arquivo não existe é só pulado.
     /// </summary>
     internal static class Sfx
     {
-        public enum Kind { Shot, Hit, ExecFang, ExecEye }
+        public enum Kind { Shot, Hit, ExecFang, ExecEye, Egg, Hatch, Leave }
 
         static readonly Dictionary<Kind, AudioClip> _clips = new Dictionary<Kind, AudioClip>();
         static readonly Dictionary<Kind, float> _next = new Dictionary<Kind, float>();
         static readonly Dictionary<Kind, float> _gap = new Dictionary<Kind, float>
         {
-            { Kind.Shot, 0.10f }, { Kind.Hit, 0.08f }, { Kind.ExecFang, 0.12f }, { Kind.ExecEye, 0.18f }
+            { Kind.Shot, 0.10f }, { Kind.Hit, 0.08f }, { Kind.ExecFang, 0.12f }, { Kind.ExecEye, 0.18f },
+            { Kind.Egg, 0.5f }, { Kind.Hatch, 0.5f }, { Kind.Leave, 1f }
         };
         static readonly Dictionary<Kind, float> _gain = new Dictionary<Kind, float>
         {
-            { Kind.Shot, 0.55f }, { Kind.Hit, 0.6f }, { Kind.ExecFang, 0.7f }, { Kind.ExecEye, 0.75f }
+            { Kind.Shot, 0.55f }, { Kind.Hit, 0.6f }, { Kind.ExecFang, 0.7f }, { Kind.ExecEye, 0.75f },
+            { Kind.Egg, 0.6f }, { Kind.Hatch, 0.65f }, { Kind.Leave, 0.65f }
         };
+        const float ExecPriority = 0.15f;   // depois de uma execução, disparo e acerto esperam este tempo
+        static float _lastExec = -10f;
         static AudioSource _src;
         static float _gameSfx = 1f;
         static bool _failed;
@@ -52,7 +58,9 @@ namespace StarDragon
         {
             if (_failed || !StarDragonPlugin.Instance.SoundOn.Value) return;
             float now = Time.unscaledTime;
+            if ((k == Kind.Shot || k == Kind.Hit) && now - _lastExec < ExecPriority) return;
             if (_next.TryGetValue(k, out float t) && now < t) return;
+            if (k == Kind.ExecFang || k == Kind.ExecEye) _lastExec = now;
             _next[k] = now + _gap[k];
             try
             {
@@ -79,14 +87,17 @@ namespace StarDragon
                 Kind.Shot => "som_estrela_disparo.wav",
                 Kind.Hit => "som_estrela_acerto.wav",
                 Kind.ExecFang => "som_execucao_dente.wav",
-                _ => "som_execucao_olho.wav",
+                Kind.ExecEye => "som_execucao_olho.wav",
+                Kind.Egg => "som_ovo.wav",
+                Kind.Hatch => "som_filhote.wav",
+                _ => "som_partida.wav",
             };
             c = null;
             try
             {
                 var path = Path.Combine(_dir ?? ".", file);
                 if (File.Exists(path)) c = FromWav(File.ReadAllBytes(path), Path.GetFileNameWithoutExtension(file));
-                else Mechanics.Log?.LogWarning("Sons: arquivo não encontrado: " + path);
+                else Mechanics.Log?.LogDebug("Sons: arquivo não encontrado (som pulado): " + path);
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Sons: " + file + ": " + e.Message); }
             _clips[k] = c;

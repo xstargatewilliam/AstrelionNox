@@ -17,9 +17,9 @@ using Object = UnityEngine.Object;
 namespace StarDragon
 {
     /// <summary>
-    /// Coloca o Dente e o Olho do Dragão Estelar nos dados do jogo, como se fossem de uma DLC:
-    /// JSON das armas (clonado do Alho / Devorador de Almas e reescrito), dados convertidos, fábrica de armas
-    /// (usa o comportamento do Alho para a aura), nomes traduzidos e os ícones.
+    /// Coloca o Dente e o Olho do Dragão Estelar, o Sopro Estelar e o Coração do Ninho nos dados do jogo, como se
+    /// fossem de uma DLC: JSON (clonado do Alho / Devorador de Almas / Varinha de Fogo / Atrator e reescrito), dados
+    /// convertidos, fábricas (comportamento do Alho para a aura), nomes traduzidos e os ícones.
     /// </summary>
     internal static class Injector
     {
@@ -29,12 +29,14 @@ namespace StarDragon
         public const string FangFrame = "dente_dragao_estelar.png";
         public const string EyeFrame = "olho_dragao_estelar.png";
         public const string BreathFrame = "sopro_estelar.png";
-        public static Sprite FangSprite, EyeSprite, BreathSprite;
+        public const string HeartFrame = "coracao_do_ninho.png";
+        public static Sprite FangSprite, EyeSprite, BreathSprite, HeartSprite;
         static readonly List<Object> Keep = new List<Object>();
 
         static WeaponType Fang => StarDragonPlugin.Fang;
         static WeaponType Breath => StarDragonPlugin.Breath;
         static WeaponType Eye => StarDragonPlugin.Eye;
+        static WeaponType Heart => StarDragonPlugin.Heart;
 
         // ------------------------------------------------------------ dados
         /// <summary>Harmony: roda toda vez que o jogo (re)monta os dados convertidos (inicio e troca de DLCs).</summary>
@@ -72,12 +74,21 @@ namespace StarDragon
                 catch (Exception e) { Log?.LogWarning("Sopro Estelar: " + e.Message); }
             }
 
+            // Coração do Ninho: item passivo clonado do Atrator; é o catalisador do Olho
+            JArray jaHeart = null;
+            if (raw.ContainsKey(WeaponType.MAGNET))
+            {
+                try { jaHeart = JArray.Parse(BuildHeart(raw[WeaponType.MAGNET].ToString(), p)); raw[Heart] = jaHeart; }
+                catch (Exception e) { Log?.LogWarning("Coração do Ninho: " + e.Message); }
+            }
+            else Log?.LogWarning("Coração do Ninho: Atrator não encontrado nos dados do jogo.");
+
             raw[Fang] = jaFang;
             raw[Eye] = jaEye;
             try
             {
                 var merged = dm._allWeaponDataJson;
-                if (merged != null) { merged[((int)Fang).ToString()] = JArray.Parse(fangJson); merged[((int)Eye).ToString()] = JArray.Parse(eyeJson); }
+                if (merged != null) { merged[((int)Fang).ToString()] = JArray.Parse(fangJson); merged[((int)Eye).ToString()] = JArray.Parse(eyeJson); if (jaHeart != null) merged[((int)Heart).ToString()] = JArray.Parse(jaHeart.ToString()); }
             }
             catch (Exception e) { Log?.LogWarning("JSON mesclado: " + e.Message); }
 
@@ -85,11 +96,13 @@ namespace StarDragon
             only.Add(Fang, jaFang);
             only.Add(Eye, jaEye);
             if (jaBreath != null) only.Add(Breath, jaBreath);
+            if (jaHeart != null) only.Add(Heart, jaHeart);
             var conv = DataManager.ConvertWeaponDataJsonToObjects(only);
             var data = dm._weaponData;
             if (conv != null && data != null)
             {
                 if (conv.ContainsKey(Fang)) data[Fang] = conv[Fang];
+                if (conv.ContainsKey(Heart)) { data[Heart] = conv[Heart]; Log?.LogDebug($"Coração do Ninho adicionado ({conv[Heart].Count} níveis)."); }
                 if (conv.ContainsKey(Breath))
                 {
                     var bl = conv[Breath];
@@ -129,12 +142,12 @@ namespace StarDragon
             var o = First(garlicJson, out var arr);
             o["name"] = "Star Dragon Fang";
             o["description"] = "Pulls nearby enemies in and executes those below a % of their health. The % grows with every enemy killed inside the area.";
-            o["tips"] = "Best with: Area. Evolves with Attractorb at level 8.";
+            o["tips"] = "Best with: Area. Evolves with Nest Heart at level 8.";
             o["power"] = 0; o["knockback"] = 0;
             o["area"] = p.AreaBase.Value;
             if (_fangPx != null) { o["texture"] = Texture; o["frameName"] = FangFrame; o["collectionFrame"] = FangFrame; }
             o["evoInto"] = ((int)Eye).ToString();
-            o["evoSynergy"] = new JsonArray("MAGNET");
+            o["evoSynergy"] = new JsonArray(((int)Heart).ToString());
             o["isUnlocked"] = true; o["hidden"] = false; o["alwaysHidden"] = false; o["isSpecialOnly"] = false;
             o["isEvolution"] = false; o["isPowerUp"] = false; o["sealable"] = false;
             o["rarity"] = p.Rarity.Value;
@@ -163,6 +176,31 @@ namespace StarDragon
             return new JsonArray(JsonNode.Parse(o.ToJsonString())).ToJsonString();
         }
 
+        /// <summary>
+        /// Coração do Ninho: item passivo de 5 níveis (clone do Atrator). Para qualquer personagem, +4% de Área e
+        /// +4% de Duração por nível. No Astrelion, cada nível ainda libera um efeito no ninho (Nest/Mechanics).
+        /// É o item que, com o Dente no nível 8, evolui o Dente no Olho.
+        /// </summary>
+        static string BuildHeart(string magnetJson, StarDragonPlugin p)
+        {
+            var o = First(magnetJson, out var arr);
+            string[] stats = { "magnet", "power", "area", "duration", "speed", "cooldown", "amount", "maxHp", "armor", "regen",
+                "growth", "greed", "luck", "curse", "moveSpeed", "revivals", "rerolls", "skips", "banish", "charm", "defang", "shields" };
+            foreach (var k in stats) o.Remove(k);
+            o["name"] = "Nest Heart";
+            o["description"] = "The cosmic heart that keeps a brood alive. Increases Area and Duration.";
+            o["tips"] = "Evolves the Star Dragon Fang at level 8.";
+            o["area"] = p.HeartArea.Value;
+            o["duration"] = p.HeartDuration.Value;
+            if (_heartPx != null) { o["texture"] = Texture; o["frameName"] = HeartFrame; o["collectionFrame"] = HeartFrame; }
+            o["isUnlocked"] = true; o["hidden"] = false; o["alwaysHidden"] = false; o["isSpecialOnly"] = false;
+            o["isEvolution"] = false; o["isPowerUp"] = true; o["sealable"] = false;
+            foreach (var k in new[] { "evoInto", "evoSynergy", "evolvesFrom", "requires", "requiresMax", "addEvolvedWeapon", "evolutionLine" }) o.Remove(k);
+            var res = new JsonArray(JsonNode.Parse(o.ToJsonString()));
+            for (int i = 1; i < 5; i++) res.Add(new JsonObject { ["area"] = p.HeartArea.Value, ["duration"] = p.HeartDuration.Value });
+            return res.ToJsonString();
+        }
+
         static string BuildEye(string soulJson, StarDragonPlugin p)
         {
             var o = First(soulJson, out var arr);
@@ -176,7 +214,7 @@ namespace StarDragon
             o["isEvolution"] = true; o["isPowerUp"] = false; o["sealable"] = false;
             o["rarity"] = 0;
             o["evolvesFrom"] = new JsonArray(((int)Fang).ToString());
-            o["requires"] = new JsonArray("MAGNET");
+            o["requires"] = new JsonArray(((int)Heart).ToString());
             foreach (var k in new[] { "evoInto", "evoSynergy", "requiresMax", "addEvolvedWeapon" }) o.Remove(k);
             return new JsonArray(JsonNode.Parse(o.ToJsonString())).ToJsonString();
         }
@@ -239,7 +277,14 @@ namespace StarDragon
                 if (w.ContainsKey(WeaponType.GARLIC) && !w.ContainsKey(Eye)) { w[Eye] = w[WeaponType.GARLIC]; n++; }
                 if (w.ContainsKey(WeaponType.FIREBALL) && !w.ContainsKey(Breath)) { w[Breath] = w[WeaponType.FIREBALL]; n++; }
             }
-            if (n > 0) Log?.LogDebug($"Fábrica de armas: {n} entradas do Dragão Estelar.");
+            // Coração do Ninho: o mesmo objeto de item passivo do Atrator (só aplica os bônus do JSON)
+            foreach (var f in Resources.FindObjectsOfTypeAll<AccessoriesFactory>())
+            {
+                var a = f?._accessories;
+                if (a == null) continue;
+                if (a.ContainsKey(WeaponType.MAGNET) && !a.ContainsKey(Heart)) { a[Heart] = a[WeaponType.MAGNET]; n++; }
+            }
+            if (n > 0) Log?.LogDebug($"Fábricas: {n} entradas do Dragão Estelar.");
         }
 
         // ------------------------------------------------------------ nomes (I2 Localization)
@@ -267,20 +312,14 @@ namespace StarDragon
             Put(wd.GetLocalizedDescriptionTerm(Fang),
                 "Puxa os inimigos e executa os que estão com pouca vida. Cada abate na área aumenta a execução.",
                 "Pulls enemies in and executes those with low health. Every kill in the area raises the execution.");
-            string magTerm = null;
-            try { magTerm = wd.GetLocalizedNameTerm(WeaponType.MAGNET); } catch { }
             foreach (var src in LocalizationManager.Sources)
             {
                 if (src == null) continue;
                 var td = src.GetTermData(wd.GetLocalizedTipsTerm(Fang), false) ?? src.AddTerm(wd.GetLocalizedTipsTerm(Fang));
-                var mag = magTerm != null ? src.GetTermData(magTerm, false) : null;
                 for (int i = 0; i < src.mLanguages.Count; i++)
                 {
                     var code = (src.mLanguages[i].Code ?? "").ToLowerInvariant();
-                    string m = null;
-                    try { m = mag?.GetTranslation(i, null, false); } catch { }
-                    if (string.IsNullOrEmpty(m)) m = code.StartsWith("pt") ? "Atrator" : "Attractorb";
-                    td?.SetTranslation(i, code.StartsWith("pt") ? $"Evolui com {m} no nível 8." : $"Evolves with {m} at level 8.", null);
+                    td?.SetTranslation(i, code.StartsWith("pt") ? "Evolui com o Coração do Ninho no nível 8." : "Evolves with Nest Heart at level 8.", null);
                 }
                 src.UpdateDictionary(true);
             }
@@ -290,6 +329,10 @@ namespace StarDragon
                 "Astrelion Nox's hidden fireball. Grows stronger with the execution.");
             Put(wd.GetLocalizedDescriptionTerm(Eye), "Dois Dentes orbitam o personagem. Cada abate vale o dobro para a execução.",
                 "Two Fangs orbit the character. Every kill counts double for the execution.");
+            Put(wd.GetLocalizedNameTerm(Heart), "Coração do Ninho", "Nest Heart");
+            Put(wd.GetLocalizedDescriptionTerm(Heart), "Aumenta a Área e a Duração em 4%. Fortalece os filhotes do Astrelion Nox.",
+                "Increases Area and Duration by 4%. Strengthens Astrelion Nox's hatchlings.");
+            Put(wd.GetLocalizedTipsTerm(Heart), "Evolui o Dente de Dragão Estelar no nível 8.", "Evolves the Star Dragon Fang at level 8.");
             Log?.LogDebug("Nomes do Dragão Estelar adicionados (" + wd.GetLocalizedNameTerm(Fang) + ").");
         }
 
@@ -297,8 +340,8 @@ namespace StarDragon
         static bool _spritesRegistered, _regFailed;
 
         static string _dir, _refTex = "tps_lossless_icons", _refFrame = "Garlic.png";
-        static byte[] _fangPx, _eyePx, _breathPx;
-        static int _fw, _fh, _ew, _eh, _bw, _bh;
+        static byte[] _fangPx, _eyePx, _breathPx, _heartPx;
+        static int _fw, _fh, _ew, _eh, _bw, _bh, _hw, _hh;
         static bool _forceRegister;
 
         /// <summary>Lê os PNGs no carregamento do mod (as texturas são criadas depois, já com o tamanho certo).</summary>
@@ -308,6 +351,7 @@ namespace StarDragon
             _fangPx = Decode("dente_dragao_estelar.png", out _fw, out _fh);
             _eyePx = Decode("olho_dragao_estelar.png", out _ew, out _eh);
             _breathPx = Decode(BreathFrame, out _bw, out _bh);
+            _heartPx = Decode(HeartFrame, out _hw, out _hh);
         }
 
         static byte[] Decode(string file, out int w, out int h)
@@ -395,6 +439,7 @@ namespace StarDragon
                 _ppu = refPpu * Mathf.Max(_fw, _fh) / Mathf.Max(1f, refSize);
                 FangSprite = Make(_fangPx, _fw, _fh, "dente_dragao_estelar", _ppu);
                 if (_breathPx != null) BreathSprite = Make(_breathPx, _bw, _bh, "sopro_estelar", refPpu * Mathf.Max(_bw, _bh) / Mathf.Max(1f, refSize));
+                if (_heartPx != null) HeartSprite = Make(_heartPx, _hw, _hh, "coracao_do_ninho", refPpu * Mathf.Max(_hw, _hh) / Mathf.Max(1f, refSize));
                 if (_eyePx != null) EyeSprite = Make(_eyePx, _ew, _eh, "olho_dragao_estelar", 1.2f * refPpu * Mathf.Max(_ew, _eh) / Mathf.Max(1f, refSize)); // o desenho do Olho ocupa o quadro todo: um pouco menor
                 _forceRegister = true;
                 Log?.LogDebug($"Ícones do Dragão Estelar criados (ppu {_ppu:0.#}, referência {(reference != null ? reference.name + " " + refSize + "px ppu " + refPpu : "padrão 16px")}).");
@@ -409,6 +454,7 @@ namespace StarDragon
                 Register(FangFrame, FangSprite);
                 Register(EyeFrame, EyeSprite ?? FangSprite);
                 if (BreathSprite != null) Register(BreathFrame, BreathSprite);
+                if (HeartSprite != null) Register(HeartFrame, HeartSprite);
                 if (!_spritesRegistered) Log?.LogDebug("Ícones do Dragão Estelar registrados.");
                 _spritesRegistered = true;
             }
@@ -474,9 +520,9 @@ namespace StarDragon
                 var cfg = po?.Config;
                 if (cfg == null) return;
                 var col = cfg._CollectedWeapons_k__BackingField;
-                if (col != null) { while (col.Contains(Fang)) col.Remove(Fang); while (col.Contains(Eye)) col.Remove(Eye); while (col.Contains(Breath)) col.Remove(Breath); }
+                if (col != null) { while (col.Contains(Fang)) col.Remove(Fang); while (col.Contains(Eye)) col.Remove(Eye); while (col.Contains(Breath)) col.Remove(Breath); while (col.Contains(Heart)) col.Remove(Heart); }
                 var unl = cfg._UnlockedWeapons_k__BackingField;
-                if (unl != null) { while (unl.Contains(Fang)) unl.Remove(Fang); while (unl.Contains(Eye)) unl.Remove(Eye); while (unl.Contains(Breath)) unl.Remove(Breath); }
+                if (unl != null) { while (unl.Contains(Fang)) unl.Remove(Fang); while (unl.Contains(Eye)) unl.Remove(Eye); while (unl.Contains(Breath)) unl.Remove(Breath); while (unl.Contains(Heart)) unl.Remove(Heart); }
             }
             catch { }
         }

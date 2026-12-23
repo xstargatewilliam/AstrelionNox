@@ -10,12 +10,13 @@ using Object = UnityEngine.Object;
 namespace StarDragon
 {
     /// <summary>
-    /// Ninho do Astrelion Nox: ele bota ovos que chocam filhotes dormindo. Cada filhote tem o mesmo campo do
-    /// Dente (um segundo centro no sistema de campos da Mechanics), atrai gemas de experiência e as guarda até
-    /// o jogador entrar no campo dele. Com o ninho cheio, um relógio corre; no fim, os filhotes acordam e somem.
+    /// Instinto Estelar (ninho do Astrelion Nox): ele bota ovos que chocam filhotes dormindo. Cada filhote tem o
+    /// mesmo campo do Dente (um segundo centro no sistema de campos da Mechanics) e atrai gemas e moedas, que
+    /// seguem direto para o Astrelion. Com o ninho cheio, um relógio corre; no fim, os filhotes acordam e somem.
     ///
-    /// Linha do tempo (padrão): 1º ovo aos 30 s; cada ovo choca em 30 s; um ovo a cada 90 s até o limite
-    /// (2, ou 3 com o Olho); quando o último choca, 90 s de ninho cheio; depois, 90 s até o próximo ovo.
+    /// Linha do tempo (padrão): 1º ovo aos 20 s; um ovo a cada 30 s até o limite (2; +1 com o Olho; +1 com o
+    /// Coração do Ninho no nível 5); cada ovo choca em 20 s; ninho cheio por 120 s. Nos últimos 20 s ele já bota
+    /// a próxima ninhada (um ovo a cada 3 s), que choca assim que os atuais vão embora.
     /// </summary>
     internal static class Nest
     {
@@ -23,13 +24,13 @@ namespace StarDragon
         const float GemSpeed = 6f;           // velocidade das gemas indo para o filhote (unidades/s)
         const float GemPark = 0.25f;         // distância em que a gema fica parada junto do filhote
         const float GemScan = 0.2f;          // intervalo de releitura das gemas do mapa
-        static readonly float[] Weights = { 1f, 0.5f, 0.25f }; // abates no campo do 1º, 2º e 3º filhote
+        static readonly float[] Weights = { 1f, 0.5f, 0.25f, 0.125f }; // abates no campo do 1º, 2º, 3º e 4º filhote
 
         sealed class Thing
         {
             public Vector3 Pos;
             public float Left;                // ovo: tempo para chocar
-            public int Order;                 // filhote: 0, 1, 2 (ordem em que chocou)
+            public int Order;                 // filhote: 0, 1, 2, 3 (ordem em que chocou)
             public GameObject Go, RingGo;
             public SpriteRenderer Sr, RingR;
             public float Phase;
@@ -95,8 +96,25 @@ namespace StarDragon
         static int Limit(CharacterController nox)
         {
             int n = Mathf.Max(1, P.NestLimit.Value);
-            if (nox != null && Nox.Has(nox, StarDragonPlugin.Eye)) n++;
+            if (nox != null && Nox.Has(nox, StarDragonPlugin.Eye)) n++;     // Olho: +1
+            if (nox != null && Nox.HeartLevel(nox) >= 5) n++;              // Coração do Ninho nível 5: +1
             return Mathf.Min(n, Weights.Length);
+        }
+
+        /// <summary>Tempo para chocar: Coração do Ninho nível 4 tira 10%.</summary>
+        static float HatchTime(CharacterController nox)
+        {
+            float t = Mathf.Max(1f, P.NestHatchTime.Value);
+            if (nox != null && Nox.HeartLevel(nox) >= 4) t *= 1f - Mathf.Clamp01(P.HeartHatch.Value);
+            return t;
+        }
+
+        /// <summary>Tempo do ninho cheio: Coração do Ninho nível 1 soma 10%.</summary>
+        static float StayTime(CharacterController nox)
+        {
+            float t = Mathf.Max(1f, P.NestDuration.Value);
+            if (nox != null && Nox.HeartLevel(nox) >= 1) t *= 1f + Mathf.Max(0f, P.HeartStay.Value);
+            return t;
         }
 
         /// <summary>Campos dos filhotes deste personagem: centro e peso dos abates (1, 0,5, 0,25).</summary>
@@ -116,7 +134,7 @@ namespace StarDragon
             _nox = nox;
 
             int limit = Limit(nox);
-            float hatch = Mathf.Max(1f, P.NestHatchTime.Value);
+            float hatch = HatchTime(nox);
             if (_nestLeft >= 0f)
             {
                 _nestLeft -= dt;
@@ -146,7 +164,7 @@ namespace StarDragon
                 Hatch(e);
                 if (_pups.Count >= limit && _nestLeft < 0f)
                 {
-                    _nestLeft = Mathf.Max(1f, P.NestDuration.Value);
+                    _nestLeft = StayTime(nox);
                     _nextEgg = 0f; // a próxima ninhada começa assim que abrir a reta final
                     Mechanics.Log?.LogDebug($"Ninho cheio ({_pups.Count}): filhotes acordam em {_nestLeft:0} s.");
                 }
@@ -297,9 +315,10 @@ namespace StarDragon
 
         static void Lay(CharacterController nox)
         {
-            var t = new Thing { Pos = nox.transform.position, Left = Mathf.Max(1f, P.NestHatchTime.Value), Phase = UnityEngine.Random.value * 6.28f };
+            var t = new Thing { Pos = nox.transform.position, Left = HatchTime(nox), Phase = UnityEngine.Random.value * 6.28f };
             t.Go = Visual("StarDragonEgg", _eggSprite, nox, out t.Sr);
             _eggs.Add(t);
+            Sfx.Play(Sfx.Kind.Egg);
             Mechanics.Log?.LogDebug($"Ninho: ovo em {t.Pos.x:0.0},{t.Pos.y:0.0} (choca em {t.Left:0} s).");
         }
 
@@ -318,12 +337,14 @@ namespace StarDragon
                 CopyLook(_nox, e.RingR, -2);
             }
             _pups.Add(e);
+            Sfx.Play(Sfx.Kind.Hatch);
             Mechanics.Log?.LogDebug($"Ninho: filhote {e.Order + 1} chocou.");
         }
 
         static void WakeAll()
         {
             foreach (var p in _pups) _fading.Add(p);
+            if (_pups.Count > 0) Sfx.Play(Sfx.Kind.Leave);
             _pups.Clear();
             _fadeT = 0f;
             Mechanics.Log?.LogDebug("Ninho: os filhotes acordaram e foram embora.");
@@ -541,8 +562,31 @@ namespace StarDragon
                 foreach (var e in _eggs) left = Mathf.Min(left, e.Left);
                 if (left == float.MaxValue) left = 0;
             }
-            int s = Mathf.Max(0, Mathf.CeilToInt(left));
-            return $"{_pups.Count}/{limit}  {s / 60}:{s % 60:00}";
+            // alterna a cada 3 s: filhotes ativos, o próximo tempo (ovo ou partida) e os ovos chocando
+            bool pt = Mechanics.Pt();
+            int view = Mathf.FloorToInt(Time.time / 3f) % 3;
+            int eggs = _eggs.Count;
+            if (view == 2 && eggs == 0) view = 1;
+            switch (view)
+            {
+                case 0:
+                    return pt ? $"Filhotes {_pups.Count}/{limit}" : $"Hatchlings {_pups.Count}/{limit}";
+                case 1:
+                {
+                    int s = Mathf.Max(0, Mathf.CeilToInt(left));
+                    string clock = $"{s / 60}:{s % 60:00}";
+                    if (_nestLeft >= 0f) return pt ? $"Partem em {clock}" : $"Leave in {clock}";
+                    return pt ? $"Próximo ovo {clock}" : $"Next egg {clock}";
+                }
+                default:
+                {
+                    float hl = float.MaxValue;
+                    foreach (var e in _eggs) hl = Mathf.Min(hl, e.Left);
+                    int s = Mathf.Max(0, Mathf.CeilToInt(hl == float.MaxValue ? 0 : hl));
+                    string clock = $"{s / 60}:{s % 60:00}";
+                    return pt ? $"Chocando {eggs}  {clock}" : $"Hatching {eggs}  {clock}";
+                }
+            }
         }
     }
 }

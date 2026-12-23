@@ -12,18 +12,19 @@ namespace StarDragon
     /// <summary>
     /// Dente de Dragão Estelar — arma nova para Vampire Survivors (by Abaddon Blackstar).
     /// Cria uma área em volta do personagem que puxa os inimigos para o centro e executa quem estiver abaixo de X% da vida.
-    /// X cresce com cada inimigo morto dentro da área. Nível 8 + Orbímã = Olho do Dragão Estelar (acumula em dobro).
+    /// X cresce com cada inimigo morto dentro da área. Nível 8 + Coração do Ninho = Olho do Dragão Estelar (acumula em dobro).
     /// </summary>
     [BepInPlugin(Guid, "StarDragon", Version)]
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "1.1.4";
+        public const string Version = "1.1.5";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
         public static readonly WeaponType Eye = (WeaponType)77002;
         public static readonly WeaponType Breath = (WeaponType)77003; // Sopro Estelar (Astrelion Nox)
+        public static readonly WeaponType Heart = (WeaponType)77004;  // Coração do Ninho (item passivo, catalisador do Olho)
 
         internal static StarDragonPlugin Instance;
         internal string Dir;
@@ -53,6 +54,15 @@ namespace StarDragon
         internal readonly Val<float> BossTickCap = 0.01f; // chefes perdem no máximo 1% da vida máxima por segundo no dano por tique
         internal readonly Val<float> NoxStackBonus = 0.25f, NoxRerollStep = 20f, NoxPullDuration = 1.5f, NoxPullForce = 14f;
         internal readonly Val<int> NoxRerollMax = 4;
+        // 2.0: dano por segundo separado da execução, teto da execução e limites
+        internal readonly Val<float> TickBase = 0.01f, TickPerLevel = 0.0025f, TickEye = 0.03f; // % da vida máxima por segundo
+        internal readonly Val<float> RateCap = 0.95f;          // a execução para em 95%
+        internal readonly Val<int> BreathMaxAmount = 2;        // Sopro: no máximo 2 estrelas por disparo, com qualquer Quantidade
+        internal readonly Val<int> BloodlineMaxExecs = 100;    // IX: Vida Máx só pelas 100 primeiras execuções da partida (+50)
+        // Coração do Ninho: efeitos no Astrelion, por nível (somam)
+        internal readonly Val<float> HeartStay = 0.10f, HeartPull = 0.10f, HeartDamage = 0.10f, HeartHatch = 0.10f;
+        // Coração do Ninho: bônus para qualquer personagem, por nível (Área e Duração)
+        internal readonly Val<float> HeartArea = 0.04f, HeartDuration = 0.04f;
 
         public override void Load()
         {
@@ -67,8 +77,8 @@ namespace StarDragon
                 "Chance de o Dente aparecer no level-up (100 = comum, como a maioria das armas).\n" +
                 "How often the Fang shows up on level-up (100 = common, like most weapons).");
             ShowHud = Config.Bind("Geral", "MostrarTaxaNaTela", true,
-                "Mostra a taxa de execução abaixo do ouro durante a partida.\n" +
-                "Shows the execution rate below the gold counter during a run.");
+                "Mostra o painel do Dragão Estelar abaixo do ouro: execução, ninho, armadura e rerrolagens.\n" +
+                "Shows the Star Dragon panel below the gold counter: execution, nest, armor and rerolls.");
             TintAura = Config.Bind("Geral", "AuraEstelar", true,
                 "Aura estelar animada em volta do personagem. Desligado, usa a aura simples do Alho.\n" +
                 "Animated starry aura around the character. When off, the plain Garlic aura is used.");
@@ -79,24 +89,24 @@ namespace StarDragon
 
             // Som / Sound
             SoundOn = Config.Bind("Som", "Ligado", true,
-                "Sons do mod: disparo e acerto do Sopro Estelar e execução do Dente e do Olho.\n" +
-                "Mod sounds: Star Breath shot and hit, and Fang and Eye executions.");
+                "Sons do mod: disparo e acerto do Sopro Estelar, execução do Dente e do Olho, e ovo, filhote e partida do ninho.\n" +
+                "Mod sounds: Star Breath shot and hit, Fang and Eye executions, and the nest's egg, hatchling and farewell.");
             SoundVolume = Config.Bind("Som", "Volume", 0.7f,
                 "Volume dos sons do mod (0 a 1), além do volume de efeitos do jogo.\n" +
                 "Volume of the mod's sounds (0 to 1), on top of the game's effects volume.");
 
             // Execução / Execution
             StacksFor60 = Config.Bind("Execucao", "AcumulosPara60", 3800f,
-                "Quantos abates dentro da área levam a execução a 60%. Menos = cresce mais rápido.\n" +
-                "How many kills inside the area take the execution to 60%. Lower = grows faster.");
+                "Quantos abates dentro da área levam a execução a 60%. Menos = cresce mais rápido. A execução para em 95%.\n" +
+                "How many kills inside the area take the execution to 60%. Lower = grows faster. The execution stops at 95%.");
 
             // Dano / Damage
             TickDamageOn = Config.Bind("Dano", "Ligado", true,
-                "A cada segundo, inimigos na área perdem a % de execução da vida máxima deles. Chefes perdem no máximo 1% por segundo, e o Ceifador não é afetado.\n" +
-                "Every second, enemies inside the area lose the execution % of their max health. Bosses lose at most 1% per second, and the Reaper is not affected.");
+                "A cada segundo, inimigos na área perdem 1% da vida máxima, +0,25% por nível do Dente (3% no Olho). Chefes perdem a metade, no máximo 1% por segundo, e o Ceifador não é afetado.\n" +
+                "Every second, enemies inside the area lose 1% of their max health, +0.25% per Fang level (3% with the Eye). Bosses lose half, at most 1% per second, and the Reaper is not affected.");
             TickDamageMul = Config.Bind("Dano", "Multiplicador", 1f,
-                "Multiplica esse dano por segundo (1 = exatamente a % de execução).\n" +
-                "Multiplies that damage per second (1 = exactly the execution %).");
+                "Multiplica esse dano por segundo (1 = os valores acima).\n" +
+                "Multiplies that damage per second (1 = the values above).");
 
             // Armadura / Armor
             ArmorOn = Config.Bind("Armadura", "Ligada", true,
@@ -111,8 +121,8 @@ namespace StarDragon
 
             // Arcanas
             BloodlineHp = Config.Bind("Arcanas", "IX_LinhagemDivina", true,
-                "IX: cada execução dá +0,5 de Vida Máx.\n" +
-                "IX: every execution grants +0.5 Max Health.");
+                "IX: cada execução dá +0,5 de Vida Máx, até +50 por partida.\n" +
+                "IX: every execution grants +0.5 Max Health, up to +50 per run.");
             AstroOn = Config.Bind("Arcanas", "XXI_AstronomiaSangrenta", true,
                 "XXI: a área cresce com o Magnetismo e a Quantidade põe mais Dentes orbitando o Olho.\n" +
                 "XXI: the area grows with Magnet, and Amount adds more Fangs orbiting the Eye.");
@@ -131,14 +141,14 @@ namespace StarDragon
                 "Ganha 1 nível logo no começo da partida.\n" +
                 "Gains 1 level right at the start of the run.");
             BreathOn = Config.Bind("AstrelionNox", "SoproEstelar", true,
-                "Bola de fogo azul escondida que vai no inimigo mais perto. O dano dela é multiplicado por (1 + execução): com 15% de execução, 1,15 vez.\n" +
-                "Hidden blue fireball that flies at the nearest enemy. Its damage is multiplied by (1 + execution): at 15% execution, 1.15 times.");
+                "Estrela cadente escondida que vai no inimigo mais perto. O dano dela é multiplicado por (1 + execução): com 15% de execução, 1,15 vez. A Quantidade dá no máximo 1 estrela a mais.\n" +
+                "Hidden shooting star that flies at the nearest enemy. Its damage is multiplied by (1 + execution): at 15% execution, 1.15 times. Amount adds at most 1 extra star.");
             NoxPullOn = Config.Bind("AstrelionNox", "PuxaoDoPentagrama", true,
                 "Com o Pentagrama, cada disparo puxa os inimigos do mapa inteiro. Só vale com uma das duas armas evoluída: o Olho do Dragão Estelar ou a Lua Deslumbrante.\n" +
                 "With the Pentagram, every cast pulls in the enemies of the whole map. Only works once either weapon is evolved: the Star Dragon Eye or Gorgeous Moon.");
             NestOn = Config.Bind("AstrelionNox", "Ninho", true,
-                "Bota ovos que chocam filhotes dormindo, com o mesmo campo do Dente. Eles puxam gemas e moedas e mandam direto para você.\n" +
-                "Lays eggs that hatch into sleeping hatchlings with the same field as the Fang. They pull in gems and coins and send them straight to you.");
+                "Instinto Estelar: bota ovos que chocam filhotes dormindo, com o mesmo campo do Dente. Eles puxam gemas e moedas e mandam direto para você.\n" +
+                "Star Instinct: lays eggs that hatch into sleeping hatchlings with the same field as the Fang. They pull in gems and coins and send them straight to you.");
             NestEggInterval = Config.Bind("AstrelionNox", "IntervaloOvos", 30f,
                 "Segundos entre um ovo e outro enquanto o ninho enche (o primeiro cai aos 20 segundos de partida).\n" +
                 "Seconds between eggs while the nest fills up (the first one is laid 20 seconds into the run).");
@@ -158,8 +168,8 @@ namespace StarDragon
                 "Força da atração dos filhotes em relação à do Astrelion (2,5 = duas vezes e meia). Os inimigos correm na direção do jogador, então longe dele precisam de mais força.\n" +
                 "Hatchlings' pull strength compared to Astrelion's (2.5 = two and a half times). Enemies run toward the player, so away from him they need a stronger pull.");
             NestLimit = Config.Bind("AstrelionNox", "LimiteFilhotes", 2,
-                "Quantos filhotes cabem no mapa (+1 com o Olho do Dragão Estelar, até 3).\n" +
-                "How many hatchlings fit on the map (+1 with the Star Dragon Eye, up to 3).");
+                "Quantos filhotes cabem no mapa (+1 com o Olho do Dragão Estelar e +1 com o Coração do Ninho no nível 5, até 4).\n" +
+                "How many hatchlings fit on the map (+1 with the Star Dragon Eye and +1 with Nest Heart at level 5, up to 4).");
             Injector.Log = Log;
             Mechanics.Log = Log;
             Injector.LoadSprites(Dir);

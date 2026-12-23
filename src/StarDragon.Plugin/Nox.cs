@@ -262,6 +262,27 @@ namespace StarDragon
             catch (Exception e) { Mechanics.Log?.LogWarning("Astrelion Nox: nível inicial: " + e.Message); }
         }
 
+        /// <summary>Rerrolagens que a execução já deu a este personagem (para o painel).</summary>
+        internal static int RerollsGiven(CharacterController cc)
+        {
+            if (cc == null) return 0;
+            _rerollsGiven.TryGetValue(cc.Pointer, out int g);
+            return g;
+        }
+
+        /// <summary>Nível do Coração do Ninho do personagem (0 = não tem).</summary>
+        internal static int HeartLevel(CharacterController cc)
+        {
+            try
+            {
+                var acc = cc?._accessoriesManager?.ActiveEquipment;
+                if (acc == null) return 0;
+                for (int i = 0; i < acc.Count; i++) { var e = acc[i]; if (e != null && e.Type == StarDragonPlugin.Heart) return Math.Max(1, e.Level); }
+            }
+            catch { }
+            return 0;
+        }
+
         internal static bool Has(CharacterController cc, WeaponType t)
         {
             var eq = cc._weaponsManager?.ActiveEquipment;

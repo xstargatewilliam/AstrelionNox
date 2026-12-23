@@ -2,7 +2,7 @@
 
 # Astrelion Nox — Dente de Dragão Estelar
 
-Mod para **Vampire Survivors** que adiciona uma arma nova, o **Dente de Dragão Estelar**, sua evolução, o **Olho do Dragão Estelar**, e um personagem novo, o dragão **Astrelion Nox**, com o seu ninho de filhotes.
+Mod para **Vampire Survivors** que adiciona uma arma nova, o **Dente de Dragão Estelar**, sua evolução, o **Olho do Dragão Estelar**, um item passivo, o **Coração do Ninho**, e um personagem novo, o dragão **Astrelion Nox**, com o seu ninho de filhotes.
 
 Por **Abaddon Blackstar**. *English below.*
 
@@ -18,11 +18,11 @@ Uma arma diferente das outras: ela não mata sozinha, ela prepara o terreno.
 
 - Cria uma área em volta do personagem que **puxa os inimigos** até um anel à sua volta, sem jogá-los em cima dele.
 - **Executa** na hora qualquer inimigo dentro da área que esteja abaixo de uma % da vida máxima.
-- Essa % (a **execução**) começa em 0,01% e cresce a cada inimigo que morre dentro da área, por qualquer arma: cerca de 60% depois de 3.800 abates, 84% no dobro e 94% no triplo.
-- A cada segundo, os inimigos na área perdem a % de execução da vida máxima deles. Chefes perdem no máximo 1% por segundo, e o Ceifador não é afetado.
+- Essa % (a **execução**) começa em 0,01% e cresce a cada inimigo que morre dentro da área, por qualquer arma: cerca de 60% depois de 3.800 abates, 84% no dobro e 94% no triplo. Ela para em **95%**.
+- **Dano por segundo**, separado da execução: os inimigos na área perdem 1% da vida máxima por segundo, +0,25% por nível do Dente (3% no Olho). Chefes perdem a metade, no máximo 1% por segundo, e o Ceifador não é afetado.
 - **Armadura:** +1 a cada 15% de execução, até +6.
 - Chefes sentem metade do efeito, e o Ceifador, 1/5.
-- A execução atual aparece na tela, abaixo do ouro.
+- Um painel abaixo do ouro mostra a execução, a armadura e, no Astrelion, o ninho e as rerrolagens.
 
 Começa fraco de propósito: quanto mais cedo você pega, mais ele acumula.
 
@@ -30,19 +30,30 @@ Começa fraco de propósito: quanto mais cedo você pega, mais ele acumula.
 
 ![Dente → Olho](art/nexus/evolution.png)
 
-**Dente nível 8 + Orbímã + baú.**
+**Dente nível 8 + Coração do Ninho + baú.**
 
 - Área maior e atração mais forte.
 - Dois Dentes orbitam o personagem, cada um com seu próprio campo de atração.
 - Cada abate vale o dobro para a execução.
 
+### Coração do Ninho
+
+<img src="src/StarDragon.Plugin/assets/coracao_do_ninho.png" width="64">
+
+Item passivo de 5 níveis e o **catalisador do Olho**: com o Dente no nível 8 e o Coração em qualquer nível, o baú traz a evolução.
+
+- Para qualquer personagem: **+4% de Área e +4% de Duração** por nível.
+- No Astrelion, cada nível libera um efeito no ninho: **nv 1**, filhotes ficam 10% mais tempo; **nv 2**, puxam 10% mais forte; **nv 3**, campos deles causam 10% mais dano; **nv 4**, ovos chocam 10% mais rápido; **nv 5**, +1 filhote no ninho.
+
+O **Orbímã** continua combinando com o Astrelion: o raio em que os filhotes puxam gemas e moedas cresce com o Magnetismo.
+
 ### Arcanas
 
 O Dente e o Olho aparecem nas cartas destas arcanas:
 
-- **IX – Linhagem Divina:** cada execução dá +0,5 de Vida Máx, e quanto menor a vida, mais rápido a execução cresce (até 2×).
+- **IX – Linhagem Divina:** cada execução dá +0,5 de Vida Máx (até +50 por partida), e quanto menor a vida, mais rápido a execução cresce (até 2×).
 - **XXI – Astronomia Sangrenta:** a área cresce com o Magnetismo (até +60%), e cada ponto de Quantidade põe mais um Dente orbitando o Olho (até +2).
-- **VI – Sarabanda da Cura:** cada execução cura 1 PV.
+- **VI – Sarabanda da Cura:** cada execução cura 1 PV (até 5 PV por segundo).
 - **VIII – Mad Groove:** a cada 2 minutos, um pulso gravitacional puxa os inimigos de fora da área.
 
 ## Astrelion Nox
@@ -53,11 +64,10 @@ Um dragão cósmico que nasceu para usar o Dente. Ele aparece na seleção de pe
 
 - **Atributos:** 70 de Vida Máx, Magnetismo +30%, 1 Rerrolagem.
 - **Começa com o Dente de Dragão Estelar** e ganha 1 nível logo no começo da partida, para escolher uma arma.
-- **Sopro Estelar:** uma estrela cadente escondida (com o comportamento da Varinha de Fogo), que não ocupa espaço de arma e vai no inimigo mais perto. O dano dela é multiplicado por (1 + execução): com 15% de execução, 1,15 vez.
-- **Execução 25% mais rápida.**
+- **Sopro Estelar:** uma estrela cadente escondida (com o comportamento da Varinha de Fogo), que não ocupa espaço de arma e vai no inimigo mais perto. O dano dela é multiplicado por (1 + execução): com 15% de execução, 1,15 vez. A Quantidade dá no máximo 1 estrela a mais.
+- **Predador Estelar:** execução 25% mais rápida e +1 Rerrolagem a cada 20% de execução, até 5 no total.
 - **Com o Olho:** em vez dos Dentes-cometa, ovos brilhantes giram em volta dele (só o visual muda).
-- **Ninho:** ele bota um ovo onde estiver aos 20 segundos e outro a cada 30 segundos até encher o ninho. Cada ovo choca em 20 segundos um filhote dormindo, que voa atrás de você com o mesmo campo do Dente, com atração 2,5× mais forte: puxa, executa e causa dano por segundo (no mínimo 5, +1 por nível do Dente). Cabem 2 filhotes, ou 3 com o Olho. Abates no campo deles valem 100%, 50% e 25% para a execução. Eles atraem gemas de experiência e moedas num raio de 6× o seu Magnetismo (no mínimo o dobro do campo) e mandam tudo direto para você. Com o ninho cheio, eles ficam 120 segundos; nos últimos 20, ele já bota a próxima ninhada, que choca quando eles vão embora, então quase não fica tempo sem filhotes. Um indicador abaixo da execução mostra os filhotes e o tempo até o próximo ovo ou até eles acordarem.
-- **+1 Rerrolagem a cada 20% de execução**, até 5 no total.
+- **Instinto Estelar (ninho):** ele bota um ovo onde estiver aos 20 segundos e outro a cada 30 segundos até encher o ninho. Cada ovo choca em 20 segundos um filhote dormindo, que voa atrás de você com o mesmo campo do Dente, com atração 2,5× mais forte: puxa, executa e causa dano por segundo (no mínimo 5, +1 por nível do Dente). Cabem 2 filhotes, 3 com o Olho e 4 com o Olho e o Coração do Ninho no nível 5. Abates no campo deles valem 100%, 50%, 25% e 12,5% para a execução. Eles atraem gemas de experiência e moedas num raio de 6× o seu Magnetismo (no mínimo o dobro do campo) e mandam tudo direto para você. Com o ninho cheio, eles ficam 120 segundos; nos últimos 20, ele já bota a próxima ninhada, que choca quando eles vão embora, então quase não fica tempo sem filhotes. No painel, a linha do ninho alterna entre os filhotes ativos, o tempo até o próximo ovo (ou até eles partirem) e os ovos chocando.
 - **Com o Pentagrama:** depois que o Dente vira Olho, ou que o Pentagrama vira Lua Deslumbrante, cada disparo puxa os inimigos do mapa inteiro até o anel (chefes ficam de fora).
 
 Personagens personalizados funcionam só no modo local.
@@ -83,7 +93,7 @@ Depois da primeira abertura, as opções ficam em `BepInEx\config\abaddon.stardr
 
 | Seção | Opções |
 |---|---|
-| `Geral` | ligar ou desligar o Dente, raridade no level-up, taxa na tela, aura estelar |
+| `Geral` | ligar ou desligar o Dente, raridade no level-up, painel na tela, aura estelar, números azuis |
 | `Som` | ligar ou desligar os sons do mod e o volume deles |
 | `Execucao` | quantos abates levam a execução a 60% |
 | `Dano` | ligar ou desligar o dano por segundo e o multiplicador |
@@ -95,21 +105,26 @@ Depois da primeira abertura, as opções ficam em `BepInEx\config\abaddon.stardr
 
 ## English
 
-A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, its evolution, the **Star Dragon Eye**, and a new character, **Astrelion Nox**. The mod is fully translated: in-game texts follow the game's language (Portuguese or English).
+A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, its evolution, the **Star Dragon Eye**, a passive item, the **Nest Heart**, and a new character, **Astrelion Nox**. The mod is fully translated: in-game texts follow the game's language (Portuguese or English).
 
 **Star Dragon Fang**
 - Pulls nearby enemies into a ring around you and **instantly executes** any enemy in the area below a % of its max health.
-- The execution % starts at 0.01% and grows with every enemy that dies inside the area, from any weapon (about 60% after 3,800 kills).
-- Enemies in the area lose the execution % of their max health every second (bosses at most 1% per second; the Reaper is not affected).
+- The execution % starts at 0.01% and grows with every enemy that dies inside the area, from any weapon (about 60% after 3,800 kills), and stops at 95%.
+- Damage per second, separate from the execution: enemies in the area lose 1% of their max health per second, +0.25% per Fang level (3% with the Eye). Bosses lose half, at most 1% per second; the Reaper is not affected.
 - +1 Armor for every 15% of execution (up to +6). Bosses take half the effect; the Reaper, 1/5.
-- **Evolves** into the **Star Dragon Eye** with **Attractorb** at level 8: bigger area, two orbiting Fangs, and kills count double.
-- **Arcanas** IX, XXI, VI and VIII have their own bonuses with the Fang.
+- **Evolves** into the **Star Dragon Eye** with the **Nest Heart** at level 8: bigger area, two orbiting Fangs, and kills count double.
+- **Arcanas** IX, XXI, VI and VIII have their own bonuses with the Fang (IX gives at most +50 Max Health per run).
+
+**Nest Heart**
+- 5-level passive item and the Eye's catalyst. For any character: +4% Area and +4% Duration per level.
+- For Astrelion, each level unlocks a nest effect: hatchlings stay 10% longer (1), pull 10% harder (2), their fields deal 10% more damage (3), eggs hatch 10% faster (4), +1 hatchling (5).
+- Attractorb still pairs well with Astrelion: the hatchlings' gem and coin radius grows with Magnet.
 
 **Astrelion Nox**
 - 70 Max Health, +30% Magnet, 1 Reroll.
-- Starts with the Fang, gains 1 level at the start of the run, and has a hidden shooting star (Star Breath, based on the Fire Wand) that flies at the nearest enemy, with its damage multiplied by (1 + execution).
-- **Nest:** he lays an egg at 20 seconds and another every 30 seconds until the nest is full. Each egg hatches in 20 seconds into a sleeping hatchling that flies after you with the Fang's field and a 2.5× stronger pull: it pulls, executes and deals damage per second (at least 5, +1 per Fang level). Up to 2 hatchlings (3 with the Eye); kills in their fields count 100%, 50% and 25% for the execution. They pull in experience gems and coins within 6× your Magnet (at least twice their field) and send them straight to you. A full nest stays for 120 seconds; in the last 20 he already lays the next clutch, which hatches as they leave, so you are almost never without hatchlings.
-- Execution grows 25% faster, +1 Reroll every 20% of execution, and once the Fang becomes the Eye, or the Pentagram becomes Gorgeous Moon, every Pentagram cast pulls in the enemies of the whole map.
+- Starts with the Fang, gains 1 level at the start of the run, and has a hidden shooting star (Star Breath, based on the Fire Wand) that flies at the nearest enemy, with its damage multiplied by (1 + execution); Amount adds at most 1 extra star.
+- **Star Instinct (nest):** he lays an egg at 20 seconds and another every 30 seconds until the nest is full. Each egg hatches in 20 seconds into a sleeping hatchling that flies after you with the Fang's field and a 2.5× stronger pull: it pulls, executes and deals damage per second (at least 5, +1 per Fang level). Up to 2 hatchlings (3 with the Eye, 4 with the Eye and a level 5 Nest Heart); kills in their fields count 100%, 50%, 25% and 12.5% for the execution. They pull in experience gems and coins within 6× your Magnet (at least twice their field) and send them straight to you. A full nest stays for 120 seconds; in the last 20 he already lays the next clutch, which hatches as they leave, so you are almost never without hatchlings.
+- **Star Predator:** execution grows 25% faster and +1 Reroll every 20% of execution (5 in total); and once the Fang becomes the Eye, or the Pentagram becomes Gorgeous Moon, every Pentagram cast pulls in the enemies of the whole map.
 - Custom characters are local only.
 
 **Requirements:** Vampire Survivors 1.17+ (PC) and BepInEx 6 IL2CPP build be.794 or newer ([direct download of build 794](https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip); unzip it into the game folder, next to `VampireSurvivors.exe`).

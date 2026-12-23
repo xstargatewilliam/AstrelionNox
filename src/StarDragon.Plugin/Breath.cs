@@ -28,6 +28,24 @@ namespace StarDragon
         {
             Patch(h, "InitProjectile", nameof(AfterInit));
             Patch(h, "OnHasHitAnObject", nameof(AfterHit));
+            // a Quantidade dá no máximo 1 estrela a mais (o Sopro cresce pela execução, não pelo número de estrelas)
+            try
+            {
+                var m = AccessTools.Method(typeof(VampireSurvivors.Objects.Weapons.Weapon), "PAmount", Type.EmptyTypes);
+                if (m != null) h.Patch(m, postfix: new HarmonyMethod(typeof(Breath), nameof(AfterPAmount)));
+                else Mechanics.Log?.LogWarning("Sopro Estelar: Weapon.PAmount não encontrado (sem limite de estrelas).");
+            }
+            catch (Exception e) { Mechanics.Log?.LogWarning("Sopro Estelar: limite de estrelas falhou: " + e.Message); }
+        }
+
+        static void AfterPAmount(VampireSurvivors.Objects.Weapons.Weapon __instance, ref float __result)
+        {
+            try
+            {
+                if (__result > P.BreathMaxAmount.Value && __instance != null && __instance.Type == StarDragonPlugin.Breath)
+                    __result = P.BreathMaxAmount.Value;
+            }
+            catch { }
         }
 
         static void Patch(Harmony h, string name, string hook)

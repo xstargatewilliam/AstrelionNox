@@ -8,9 +8,9 @@ using Object = UnityEngine.Object;
 namespace StarDragon
 {
     /// <summary>
-    /// Indicadores no próprio HUD do jogo: copiam o ícone e o texto do contador de abates (mesma fonte,
-    /// tamanho e contorno). A execução fica logo abaixo do ouro, com o ícone do Dente; o ninho do Astrelion
-    /// Nox fica um degrau abaixo, com o ovo ou o filhote.
+    /// Painel do Dragão Estelar no próprio HUD do jogo: copia o ícone e o texto do contador de abates (mesma
+    /// fonte, tamanho e contorno). Logo abaixo do ouro: a execução (ícone do Dente), o ninho do Astrelion Nox
+    /// (ovo ou filhote, alternando as informações), a armadura dada pela execução e as rerrolagens do Astrelion.
     /// </summary>
     internal static class Hud
     {
@@ -27,6 +27,9 @@ namespace StarDragon
 
         static readonly Line _exec = new Line { Name = "StarDragonExec", Step = 2, Color = new Color(0.62f, 0.80f, 1f) };
         static readonly Line _nest = new Line { Name = "StarDragonNest", Step = 3, Color = new Color(0.62f, 0.80f, 1f) };
+        static readonly Line _armor = new Line { Name = "StarDragonArmor", Step = 4, Color = new Color(0.78f, 0.84f, 0.95f) };
+        static readonly Line _rerolls = new Line { Name = "StarDragonRerolls", Step = 5, Color = new Color(0.78f, 0.84f, 0.95f) };
+        static Vector3 _labelBase, _iconBase;
         static MainGamePage _page;
         static float _nextFind;
         static bool _failed;
@@ -46,9 +49,27 @@ namespace StarDragon
             Set(_nest, text, sp);
         }
 
+        /// <summary>Armadura e rerrolagens (null esconde). Sobem um degrau quando o ninho não aparece.</summary>
+        public static void UpdateExtras(string armor, string rerolls)
+        {
+            int step = _nest.Last != null && _nest.Label != null && !_nest.Label.WasCollected && _nest.Label.activeSelf ? 4 : 3;
+            if (armor != null) { Place(_armor, step); step++; }
+            Place(_rerolls, step);
+            Set(_armor, armor, null);
+            Set(_rerolls, rerolls, null);
+        }
+
+        static void Place(Line l, int step)
+        {
+            if (l.Step == step) return;
+            l.Step = step;
+            if (l.Label != null && !l.Label.WasCollected) l.Label.transform.position = _labelBase + _stepOff * step;
+            if (l.Icon != null && !l.Icon.WasCollected) l.Icon.transform.position = _iconBase + _stepOff * step;
+        }
+
         public static void Hide()
         {
-            try { Show(_exec, false); Show(_nest, false); } catch { }
+            try { Show(_exec, false); Show(_nest, false); Show(_armor, false); Show(_rerolls, false); } catch { }
         }
 
         static void Set(Line l, string text, Sprite sp)
@@ -96,6 +117,8 @@ namespace StarDragon
                 _stepOff = new Vector3(0, -rt.rect.height * rt.lossyScale.y * 0.55f, 0);
             }
             var off = _stepOff * l.Step;
+            _labelBase = kills.transform.position;
+            if (kIcon != null) _iconBase = kIcon.transform.position;
 
             l.Label = Clone(kills.gameObject, l.Name + "Text");
             l.Text = l.Label.GetComponent<TextMeshProUGUI>();

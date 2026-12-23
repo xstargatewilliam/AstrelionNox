@@ -68,6 +68,7 @@ namespace StarDragon
         static readonly Dictionary<IntPtr, float> _stacks = new Dictionary<IntPtr, float>();
         static readonly HashSet<IntPtr> _countedDying = new HashSet<IntPtr>();
         static int _errors, _evtTotal, _evtArea, _animArea, _execs;
+        static readonly Dictionary<IntPtr, int> _bloodGiven = new Dictionary<IntPtr, int>(); // IX: execuções que já deram Vida Máx
         static float _nextReport;
 
         static StarDragonPlugin P => StarDragonPlugin.Instance;
@@ -79,7 +80,7 @@ namespace StarDragon
         /// <summary>Astrelion Nox + Pentagrama: começa um puxão do mapa inteiro.</summary>
         public static void StartNoxPull(float seconds) { _noxPullLeft = Mathf.Max(_noxPullLeft, seconds); Log?.LogDebug("[Dragão] Astrelion Nox: Pentagrama puxa o mapa."); }
         static bool _loggedArcanas;
-        /// <summary>Curva que desacelera: 60% com "AcumulosPara60" acúmulos, ~84% com o dobro, ~94% com o triplo; só encosta em 100% bem depois.</summary>
+        /// <summary>Curva que desacelera: 60% com "AcumulosPara60" acúmulos, ~84% com o dobro, ~94% com o triplo; para em 95%.</summary>
         public static float Rate(IntPtr player)
         {
             float start = Mathf.Max(0f, P.StartRate.Value) / 100f;   // o item já começa em 0,01%
@@ -87,7 +88,7 @@ namespace StarDragon
             if (s <= 0) return start;
             float r = 1f - Mathf.Pow(0.4f, s / Mathf.Max(1f, P.StacksFor60.Value));
             r = Mathf.Max(r, start);
-            return r >= 0.9995f ? 1f : r;
+            return Mathf.Min(r, Mathf.Clamp01(P.RateCap.Value));
         }
 
         /// <summary>Texto da taxa: duas casas abaixo de 1% (0,01%), uma casa acima (18,7%).</summary>
@@ -182,7 +183,7 @@ namespace StarDragon
             if (_gm.Pointer != _runKey)
             {
                 _runKey = _gm.Pointer;
-                _stacks.Clear(); _countedDying.Clear(); _satAngle.Clear(); _armor.Clear(); Aura.Reset(); Fx.Reset();
+                _stacks.Clear(); _bloodGiven.Clear(); _countedDying.Clear(); _satAngle.Clear(); _armor.Clear(); Aura.Reset(); Fx.Reset();
                 _evtTotal = _evtArea = _animArea = _execs = 0; _nextReport = now + 60f;
                 _storeChecked = false; _loggedRadius = false; _loggedArcanas = false;
                 _grooveClock = 0; _grooveLeft = 0; _noxPullLeft = 0; _dmgClock = 0; Nox.ResetRun(); Nest.Reset();
@@ -330,7 +331,9 @@ namespace StarDragon
             // filhotes do Astrelion Nox: o mesmo campo principal, com outro centro
             _pupTmp.Clear();
             Nest.PupFields(o.Player, _pupTmp);
-            foreach (var (c, w) in _pupTmp) o.Fields.Add(new Field { O = o, C = c, R = o.Radius, Pull = pull * Mathf.Max(0f, P.NestPupPull.Value), Weight = w, Pup = true });
+            float pupPull = pull * Mathf.Max(0f, P.NestPupPull.Value);
+            if (_pupTmp.Count > 0 && Nox.HeartLevel(o.Player) >= 2) pupPull *= 1f + Mathf.Max(0f, P.HeartPull.Value); // Coração do Ninho nível 2
+            foreach (var (c, w) in _pupTmp) o.Fields.Add(new Field { O = o, C = c, R = o.Radius, Pull = pupPull, Weight = w, Pup = true });
         }
 
         static Field BestField(Vector3 pos, out float dist)
@@ -411,7 +414,16 @@ namespace StarDragon
                         // o relatorio soma o dano registrado na propria arma (como os projeteis fazem)
                         try { best.Weapon?.AddStatsInflictedDamage(hp); } catch { }
                         // Linhagem Divina: execucao conta como retaliacao (+0,5 de Vida Max, como a arcana)
-                        if (Bloodline && p.BloodlineHp.Value) { try { _gm._arcanaManager?.IncreaseBloodlineBonus(best.Player); } catch { } }
+                        // (teto: só as primeiras execuções da partida dão Vida Máx, para não crescer sem fim)
+                        if (Bloodline && p.BloodlineHp.Value)
+                        {
+                            _bloodGiven.TryGetValue(best.Key, out int bg);
+                            if (bg < Mathf.Max(0, p.BloodlineMaxExecs.Value))
+                            {
+                                _bloodGiven[best.Key] = bg + 1;
+                                try { _gm._arcanaManager?.IncreaseBloodlineBonus(best.Player); } catch { }
+                            }
+                        }
                         // VI Sarabanda: cada execução cura; a própria carta dobra e fere quem estiver perto
                         if (Sarabande && _healBudget >= 1f && p.SarabandeHeal.Value > 0)
                         {
@@ -427,10 +439,10 @@ namespace StarDragon
                     }
                 }
 
-                // dano por tique (vida máxima × taxa de execução × segundos do tique)
-                if (dmgTick && maxHp > 0 && hp > 0 && (rate > 0 || field.Pup) && !IsReaper(en))
+                // dano por tique: separado da execução. 1% da vida máxima por segundo, +0,25% por nível (Olho: 3%)
+                if (dmgTick && maxHp > 0 && hp > 0 && !IsReaper(en))
                 {
-                    float dmg = maxHp * rate * BossFactor(en) * Mathf.Max(0f, p.TickDamageMul.Value) * tickLen;
+                    float dmg = maxHp * TickPct(best) * BossFactor(en) * Mathf.Max(0f, p.TickDamageMul.Value) * tickLen;
                     bool boss = false; try { boss = en.IsBossEnemy(); } catch { }
                     if (boss) dmg = Mathf.Min(dmg, maxHp * p.BossTickCap.Value * tickLen); // chefes: no máximo 1%/s
                     // filhotes: dano mínimo fixo por segundo, que sobe com o nível do Dente (o Olho conta como nível 10)
@@ -439,6 +451,8 @@ namespace StarDragon
                         int lvl = best.Evolved ? 10 : best.Level;
                         dmg = Mathf.Max(dmg, (p.NestPupDamage.Value + (lvl - 1)) * tickLen);
                     }
+                    // Coração do Ninho nível 3: +10% de dano nos campos dos filhotes
+                    if (field.Pup && Nox.HeartLevel(best.Player) >= 3) dmg *= 1f + Mathf.Max(0f, p.HeartDamage.Value);
                     if (dmg > 0)
                     {
                         var wt = best.Evolved ? StarDragonPlugin.Eye : StarDragonPlugin.Fang;
@@ -497,6 +511,14 @@ namespace StarDragon
                 if (body != null) { var bp = body._position; body._position = new Unity.Mathematics.float2(bp.x + dir.x, bp.y + dir.y); }
             }
             catch { }
+        }
+
+        /// <summary>Dano por segundo do campo, em fração da vida máxima: 1% no nível 1, +0,25% por nível; o Olho, 3%.</summary>
+        static float TickPct(Owner o)
+        {
+            var p = P;
+            if (o.Evolved) return Mathf.Max(0f, p.TickEye.Value);
+            return Mathf.Max(0f, p.TickBase.Value + p.TickPerLevel.Value * (Mathf.Max(1, o.Level) - 1));
         }
 
         internal static float BossFactor(EnemyController en)
@@ -580,6 +602,7 @@ namespace StarDragon
                     {
                         if (!ul.Contains(StarDragonPlugin.Fang)) ul.Add(StarDragonPlugin.Fang);
                         if (!ul.Contains(StarDragonPlugin.Eye)) ul.Add(StarDragonPlugin.Eye);
+                        if (!ul.Contains(StarDragonPlugin.Heart)) ul.Add(StarDragonPlugin.Heart);
                     }
                 }
                 catch { }
@@ -598,6 +621,20 @@ namespace StarDragon
                     has = lf.DoesWeaponStoreContainWeaponType(StarDragonPlugin.Fang);
                 }
                 Log?.LogDebug($"Dente de Dragão Estelar no sorteio do level-up: {(has ? "sim" : "não")}" + (owned ? " (já está com você)" : "") + ".");
+                // Coração do Ninho (item passivo)
+                try
+                {
+                    bool hHas = lf.DoesWeaponStoreContainWeaponType(StarDragonPlugin.Heart);
+                    bool hOwned = cs != null && cs.Count > 0 && Nox.HeartLevel(cs[0]) > 0;
+                    if (!hHas && !hOwned && cs != null && cs.Count > 0)
+                    {
+                        lf.RemoveFromExcluded(StarDragonPlugin.Heart);
+                        lf.AddToStore(StarDragonPlugin.Heart, cs[0]);
+                        hHas = lf.DoesWeaponStoreContainWeaponType(StarDragonPlugin.Heart);
+                    }
+                    Log?.LogDebug($"Coração do Ninho no sorteio do level-up: {(hHas ? "sim" : "não")}" + (hOwned ? " (já está com você)" : "") + ".");
+                }
+                catch (Exception e) { Log?.LogWarning("Sorteio do Coração do Ninho: " + e.Message); }
             }
             catch (Exception e) { Log?.LogWarning("Sorteio do level-up: " + e.Message); }
         }
@@ -622,6 +659,7 @@ namespace StarDragon
                 var c = cards[i];
                 if (c == null) continue;
                 var t = c._type;
+                if (t == StarDragonPlugin.Heart) { HeartCard(c); continue; }
                 if (t != StarDragonPlugin.Fang && t != StarDragonPlugin.Eye) continue;
                 var sp = t == StarDragonPlugin.Eye && Injector.EyeSprite != null ? Injector.EyeSprite : Injector.FangSprite;
                 if (c._Icon != null && c._Icon.sprite != sp) c._Icon.sprite = sp;
@@ -642,6 +680,45 @@ namespace StarDragon
                 catch { }
             }
         }
+        /// <summary>Carta do Coração do Ninho: ícone próprio e, em cada nível, o efeito que ele libera no ninho.</summary>
+        static void HeartCard(VampireSurvivors.LevelUpItemUI c)
+        {
+            try
+            {
+                if (Injector.HeartSprite != null && c._Icon != null && c._Icon.sprite != Injector.HeartSprite) c._Icon.sprite = Injector.HeartSprite;
+                if (c._Description == null) return;
+                int lvl = 1;
+                if (!c._isNew)
+                {
+                    try { var lt = c._Level != null ? c._Level.text : ""; lvl = int.Parse(new string((lt ?? "").Where(char.IsDigit).ToArray())); } catch { }
+                }
+                string txt = HeartLevelText(Mathf.Clamp(lvl, 1, 5));
+                if (c._Description.text != txt) c._Description.text = txt;
+            }
+            catch { }
+        }
+
+        static string HeartLevelText(int lvl)
+        {
+            bool pt = Pt();
+            string bonus = pt ? "Área e Duração +4%." : "Area and Duration +4%.";
+            string nest = lvl switch
+            {
+                1 => pt ? "Astrelion: filhotes ficam 10% mais tempo. Evolui o Dente no nível 8." : "Astrelion: hatchlings stay 10% longer. Evolves the Fang at level 8.",
+                2 => pt ? "Astrelion: filhotes puxam 10% mais forte." : "Astrelion: hatchlings pull 10% harder.",
+                3 => pt ? "Astrelion: campos dos filhotes causam 10% mais dano." : "Astrelion: hatchling fields deal 10% more damage.",
+                4 => pt ? "Astrelion: ovos chocam 10% mais rápido." : "Astrelion: eggs hatch 10% faster.",
+                _ => pt ? "Astrelion: +1 filhote no ninho." : "Astrelion: +1 hatchling in the nest.",
+            };
+            return bonus + " " + nest;
+        }
+
+        /// <summary>O jogo está em português?</summary>
+        internal static bool Pt()
+        {
+            try { return (I2.Loc.LocalizationManager.CurrentLanguageCode ?? "").ToLowerInvariant().StartsWith("pt"); } catch { return false; }
+        }
+
         static string PullText()
         {
             int pct = Mathf.RoundToInt(100f * P.PullPerLevel.Value / Mathf.Max(0.01f, P.PullBase.Value));
@@ -675,10 +752,32 @@ namespace StarDragon
         }
 
         // ------------------------------------------------------------ contador na tela (HUD do jogo)
+        /// <summary>Painel: armadura dada pela execução e, no Astrelion, as rerrolagens da execução (1 + até 4).</summary>
+        static void UpdatePanelExtras()
+        {
+            bool pt = Pt();
+            string armor = null, rerolls = null;
+            if (_owners.Count > 0 && P.ArmorOn.Value)
+            {
+                int a = ArmorFor(_owners[0].Key);
+                armor = pt ? $"Armadura +{a}" : $"Armor +{a}";
+            }
+            CharacterController nox = null;
+            foreach (var o in _owners) if (o.Player != null && Nox.Is(o.Player)) { nox = o.Player; break; }
+            if (nox != null)
+            {
+                int max = 1 + Mathf.Max(0, P.NoxRerollMax.Value);
+                int have = Mathf.Min(max, 1 + Nox.RerollsGiven(nox));
+                rerolls = pt ? $"Rerrolagens {have}/{max}" : $"Rerolls {have}/{max}";
+            }
+            Hud.UpdateExtras(armor, rerolls);
+        }
+
         static void UpdateHud()
         {
-            if (!P.ShowHud.Value) { Hud.Update(null, false); Hud.UpdateNest(null, false); return; }
+            if (!P.ShowHud.Value) { Hud.Update(null, false); Hud.UpdateNest(null, false); Hud.UpdateExtras(null, null); return; }
             Hud.UpdateNest(Nest.HudText(out bool sleeping), sleeping);
+            UpdatePanelExtras();
             if (_owners.Count == 0) { Hud.Update(null, false); return; }
             string txt = "";
             bool evo = false;

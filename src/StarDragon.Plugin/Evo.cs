@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace StarDragon
 {
     /// <summary>
-    /// Evolução no baú: Dente nível 8 + Atrator → Olho. Registra no log o que o jogo decidiu e, se o jogo recusar
+    /// Evolução no baú: Dente nível 8 + Coração do Ninho → Olho. Registra no log o que o jogo decidiu e, se o jogo recusar
     /// mesmo com os requisitos cumpridos, libera a evolução.
     /// </summary>
     internal static class Evo
@@ -51,7 +51,7 @@ namespace StarDragon
             return c;
         }
 
-        /// <summary>Quando o baú sorteia os prêmios: se o Dente está no 8 com o Orbímã, o 1º prêmio vira o Olho.</summary>
+        /// <summary>Quando o baú sorteia os prêmios: se o Dente está no 8 com o Coração do Ninho, o 1º prêmio vira o Olho.</summary>
         public static void AfterPrizes(VampireSurvivors.Data.Stage.Treasure data, Il2CppSystem.Collections.Generic.List<VampireSurvivors.TreasurePrizeTypePair> __result)
         {
             try
@@ -61,8 +61,8 @@ namespace StarDragon
                 var fang = FangMax(c);
                 string list = "";
                 for (int i = 0; i < __result.Count; i++) { var pr = __result[i]; if (pr != null) list += $"{pr.prizeType}:{pr.prizeWeapon} "; }
-                bool magnet = HasMagnet(c);
-                Mechanics.Log?.LogDebug($"Baú: prêmios [{list.Trim()}] | Dente nível 8={fang != null}, Orbímã={magnet}");
+                bool magnet = HasHeart(c);
+                Mechanics.Log?.LogDebug($"Baú: prêmios [{list.Trim()}] | Dente nível 8={fang != null}, Coração do Ninho={magnet}");
                 if (fang == null || !magnet) return;
                 for (int i = 0; i < __result.Count; i++) if (__result[i] != null && __result[i].prizeWeapon == StarDragonPlugin.Eye) return;
                 var pair = new VampireSurvivors.TreasurePrizeTypePair();
@@ -124,17 +124,17 @@ namespace StarDragon
                     var e = held[i];
                     if (e == null) continue;
                     if (e.Type == StarDragonPlugin.Fang && e.Level >= 8) fangMax = true;
-                    if (e.Type == WeaponType.MAGNET) magnet = true;
+                    if (e.Type == StarDragonPlugin.Heart) magnet = true;
                 }
-                magnet |= HasMagnet(characterController);
-                string msg = $"Evolução do Dente: jogo={__result}, Dente nível 8={fangMax}, Atrator={magnet}";
+                magnet |= HasHeart(characterController);
+                string msg = $"Evolução do Dente: jogo={__result}, Dente nível 8={fangMax}, Coração do Ninho={magnet}";
                 if (!__result && fangMax && magnet) { __result = true; msg += " → liberada pelo mod"; }
                 if (msg != _last) { _last = msg; Mechanics.Log?.LogDebug(msg); }
             }
             catch (Exception e) { Mechanics.Log?.LogWarning("Evolução (requisitos): " + e.Message); }
         }
 
-        /// <summary>Se o Dente estiver no 8 com o Atrator e o jogo não o listou como evoluível, inclui.</summary>
+        /// <summary>Se o Dente estiver no 8 com o Coração do Ninho e o jogo não o listou como evoluível, inclui.</summary>
         public static void AfterAvailable(CharacterController character, Il2CppSystem.Collections.Generic.List<Equipment> __result)
         {
             try
@@ -148,7 +148,7 @@ namespace StarDragon
                     var e = eqs[i];
                     if (e != null && e.Type == StarDragonPlugin.Fang && e.Level >= 8) fang = e;
                 }
-                bool magnet = HasMagnet(character);
+                bool magnet = HasHeart(character);
                 if (fang == null || !magnet) return;
                 for (int i = 0; i < __result.Count; i++) if (__result[i] != null && __result[i].Type == StarDragonPlugin.Fang) return;
                 __result.Add(fang);
@@ -157,15 +157,15 @@ namespace StarDragon
             catch (Exception e) { Mechanics.Log?.LogWarning("Evolução (lista): " + e.Message); }
         }
 
-        static bool HasMagnet(CharacterController c)
+        static bool HasHeart(CharacterController c)
         {
             try
             {
                 if (c == null) return false;
                 var acc = c._accessoriesManager?.ActiveEquipment;
-                if (acc != null) for (int i = 0; i < acc.Count; i++) if (acc[i] != null && acc[i].Type == WeaponType.MAGNET) return true;
+                if (acc != null) for (int i = 0; i < acc.Count; i++) if (acc[i] != null && acc[i].Type == StarDragonPlugin.Heart) return true;
                 var w = c._weaponsManager?.ActiveEquipment;
-                if (w != null) for (int i = 0; i < w.Count; i++) if (w[i] != null && w[i].Type == WeaponType.MAGNET) return true;
+                if (w != null) for (int i = 0; i < w.Count; i++) if (w[i] != null && w[i].Type == StarDragonPlugin.Heart) return true;
             }
             catch { }
             return false;
