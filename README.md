@@ -89,7 +89,7 @@ Na primeira abertura, o mod copia o Astrelion Nox para a pasta de personagens pe
 
 ## Configuração
 
-Depois da primeira abertura, as opções ficam em `BepInEx\config\abaddon.stardragon.cfg`.
+Depois da primeira abertura, as opções ficam em `BepInEx\config\abaddon.stardragon.cfg`. Ao atualizar o mod, não precisa apagar esse arquivo: o mod atualiza os textos sozinho e mantém as suas escolhas.
 
 | Seção | Opções |
 |---|---|
@@ -129,7 +129,7 @@ A **Vampire Survivors** mod that adds a new weapon, the **Star Dragon Fang**, it
 
 **Requirements:** Vampire Survivors 1.17+ (PC) and BepInEx 6 IL2CPP build be.794 or newer ([direct download of build 794](https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip); unzip it into the game folder, next to `VampireSurvivors.exe`).
 
-**Install:** download `AstrelionNox-x.y.z.zip` from [Releases](https://github.com/xstargatewilliam/AstrelionNox/releases/latest), unzip it and copy the `StarDragon` folder into `Vampire Survivors\BepInEx\plugins\` and start the game. Options are in `BepInEx\config\abaddon.stardragon.cfg`.
+**Install:** download `AstrelionNox-x.y.z.zip` from [Releases](https://github.com/xstargatewilliam/AstrelionNox/releases/latest), unzip it and copy the `StarDragon` folder into `Vampire Survivors\BepInEx\plugins\` and start the game. Options are in `BepInEx\config\abaddon.stardragon.cfg`. When you update the mod there is no need to delete it: the mod refreshes its texts and keeps your choices.
 
 **Uninstall:** delete `BepInEx\plugins\StarDragon` and `%USERPROFILE%\AppData\LocalLow\poncle\Vampire Survivors\CustomCharacters\AstrelionNox`. Your save is not affected.
 

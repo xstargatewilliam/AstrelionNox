@@ -36,6 +36,7 @@ namespace StarDragon
         internal ConfigEntry<bool> NoxInstall, NoxFirstLevel, BreathOn, NoxPullOn, NestOn;
         internal ConfigEntry<float> NestEggInterval, NestHatchTime, NestDuration, NestPupDamage, NestPupSpeed, NestPupPull;
         internal ConfigEntry<int> NestLimit;
+        internal ConfigEntry<string> CfgVersion;
         internal ConfigEntry<int> Rarity;
         internal ConfigEntry<float> StacksFor60, ArmorStep, ArmorMax, TickDamageMul;
 
@@ -170,6 +171,11 @@ namespace StarDragon
             NestLimit = Config.Bind("AstrelionNox", "LimiteFilhotes", 2,
                 "Quantos filhotes cabem no mapa (+1 com o Olho do Dragão Estelar e +1 com o Coração do Ninho no nível 5, até 4).\n" +
                 "How many hatchlings fit on the map (+1 with the Star Dragon Eye and +1 with Nest Heart at level 5, up to 4).");
+            CfgVersion = Config.Bind("Interno", "VersaoDoArquivo", "",
+                "Não mexa: o mod usa esta linha para atualizar este arquivo quando sai uma versão nova.\n" +
+                "Do not change: the mod uses this line to update this file when a new version comes out.");
+            UpgradeConfig();
+
             Injector.Log = Log;
             Mechanics.Log = Log;
             Injector.LoadSprites(Dir);
@@ -195,6 +201,33 @@ namespace StarDragon
             Nox.Install(Dir);
             AddComponent<StarDragonHost>();
             Log.LogInfo($"StarDragon {Version} carregado.");
+        }
+
+        /// <summary>
+        /// Arquivo de opções de uma versão anterior: reescreve com os textos atuais (as escolhas do jogador ficam)
+        /// e troca os tempos do ninho pelos atuais só se ainda estiverem nos padrões antigos (90 / 30 / 90 s).
+        /// Assim quem atualiza não precisa apagar o arquivo.
+        /// </summary>
+        void UpgradeConfig()
+        {
+            try
+            {
+                string was = CfgVersion.Value ?? "";
+                if (was == Version) return;
+                bool oldNest = Mathf.Approximately(NestEggInterval.Value, 90f) && Mathf.Approximately(NestHatchTime.Value, 30f)
+                    && Mathf.Approximately(NestDuration.Value, 90f);
+                if (oldNest)
+                {
+                    NestEggInterval.Value = (float)NestEggInterval.DefaultValue;
+                    NestHatchTime.Value = (float)NestHatchTime.DefaultValue;
+                    NestDuration.Value = (float)NestDuration.DefaultValue;
+                }
+                CfgVersion.Value = Version;
+                Config.Save();
+                if (was != "" || oldNest)
+                    Log.LogInfo($"Opções atualizadas para a {Version}" + (oldNest ? " (tempos do ninho trocados pelos atuais)." : "."));
+            }
+            catch (Exception e) { Log.LogWarning("Atualizar o arquivo de opções: " + e.Message); }
         }
     }
 
