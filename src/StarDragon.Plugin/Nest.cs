@@ -87,7 +87,7 @@ namespace StarDragon
             foreach (var t in _pups) Destroy(t);
             foreach (var t in _fading) Destroy(t);
             _eggs.Clear(); _pups.Clear(); _fading.Clear(); _gems.Clear();
-            _nox = null; _nextEgg = FirstEgg; _nestLeft = -1f; _nextGemScan = 0;
+            _nox = null; _nextEgg = FirstEgg; _nestLeft = -1f; _nextGemScan = 0; _mobSpeed = -1f; _mobLast.Clear();
         }
 
         static int Limit(CharacterController nox)
@@ -139,9 +139,82 @@ namespace StarDragon
                 }
             }
 
+            MeasureMobSpeed(gm);
+            Follow(nox, dt);
             KeepNear(nox);
             Animate(nox);
             Gems(nox, dt);
+        }
+
+        // ------------------------------------------------------------ voo atrás do Astrelion
+        static float _mobSpeed = -1f, _mobClock;
+        static readonly Dictionary<IntPtr, Vector3> _mobLast = new Dictionary<IntPtr, Vector3>();
+        static readonly List<float> _mobSamples = new List<float>();
+
+        /// <summary>Mede a velocidade real dos inimigos no mapa (mediana, fora dos campos, a cada 0,25 s).</summary>
+        static void MeasureMobSpeed(GameManager gm)
+        {
+            float now = Time.time;
+            float el = now - _mobClock;
+            if (el < 0.25f) return;
+            _mobClock = now;
+            try
+            {
+                var list = gm?._stage?._spawnedEnemies;
+                if (list == null) return;
+                _mobSamples.Clear();
+                Vector3 me = _nox != null ? _nox.transform.position : Vector3.zero;
+                float skip = _nox != null ? PupRadius(_nox) * 1.3f : 0f;
+                var seen = new Dictionary<IntPtr, Vector3>();
+                int n = Mathf.Min(list.Count, 120);
+                for (int i = 0; i < n; i++)
+                {
+                    var en = list[i];
+                    if (en == null || en.WasCollected) continue;
+                    Vector3 p = en.transform.position;
+                    seen[en.Pointer] = p;
+                    if (el > 1f || !_mobLast.TryGetValue(en.Pointer, out var q)) continue;
+                    // fora dos campos (lá dentro a atração muda a velocidade)
+                    if (Vector2.Distance(p, me) < skip) continue;
+                    bool inPup = false;
+                    foreach (var pp in _pups) if (Vector2.Distance(p, pp.Pos) < skip) { inPup = true; break; }
+                    if (inPup) continue;
+                    float v = Vector2.Distance(p, q) / el;
+                    if (v > 0.05f && v < 15f) _mobSamples.Add(v); // ignora parados e teleportes
+                }
+                _mobLast.Clear();
+                foreach (var kv in seen) _mobLast[kv.Key] = kv.Value;
+                if (_mobSamples.Count >= 5)
+                {
+                    _mobSamples.Sort();
+                    float med = _mobSamples[_mobSamples.Count / 2];
+                    _mobSpeed = _mobSpeed < 0 ? med : Mathf.Lerp(_mobSpeed, med, 0.3f);
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>Os filhotes voam dormindo na direção do Astrelion, 10% mais rápido que os inimigos (padrão),
+        /// e param na borda do campo dele, cada um do seu lado. As gemas e moedas guardadas vão junto.</summary>
+        static void Follow(CharacterController nox, float dt)
+        {
+            if (_pups.Count == 0 || dt <= 0f) return;
+            float mul = Mathf.Max(0f, P.NestPupSpeed.Value);
+            if (mul <= 0f) return;
+            float speed = (_mobSpeed > 0 ? _mobSpeed : 1f) * mul;
+            Vector3 me = nox.transform.position;
+            float stopAt = PupRadius(nox) * 1.2f;
+            foreach (var p in _pups)
+            {
+                Vector2 off = p.Pos - me;
+                float d = off.magnitude;
+                if (d <= stopAt) continue;
+                float step = Mathf.Min(speed * dt, d - stopAt);
+                Vector3 to = p.Pos - (Vector3)(off / Mathf.Max(d, 1e-4f) * step);
+                to.z = p.Pos.z;
+                MoveParkedGems(p.Pos, to);
+                p.Pos = to;
+            }
         }
 
         /// <summary>Como os chefes: filhote que sai da tela reaparece na borda da tela, do lado em que estava,
@@ -338,8 +411,8 @@ namespace StarDragon
         }
 
         // ------------------------------------------------------------ gemas de experiência
-        /// <summary>Gemas num raio de 3× o Magnetismo do personagem voam para o filhote mais perto e ficam com ele;
-        /// quando o jogador entra no campo do filhote, elas vão para o jogador.</summary>
+        /// <summary>Gemas e moedas num raio de 6× o Magnetismo do personagem voam para o filhote mais perto e ficam
+        /// com ele; quando o jogador entra no campo do filhote, elas vão para o jogador.</summary>
         static void Gems(CharacterController nox, float dt)
         {
             if (_gemFailed || _pups.Count == 0 || dt <= 0f) return;
@@ -349,7 +422,7 @@ namespace StarDragon
                 {
                     _nextGemScan = Time.unscaledTime + GemScan;
                     _gems.Clear();
-                    var arr = new ItemType[] { ItemType.GEM };
+                    var arr = new ItemType[] { ItemType.GEM, ItemType.COIN, ItemType.COINBAG1, ItemType.COINBAG2, ItemType.COINBAGMAX };
                     var list = PickupManager.GetAllPickupsOfTypes(arr);
                     if (list != null) for (int i = 0; i < list.Count; i++) { var g = list[i]; if (g != null) _gems.Add(g); }
                 }

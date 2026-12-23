@@ -18,7 +18,7 @@ namespace StarDragon
     public sealed class StarDragonPlugin : BasePlugin
     {
         public const string Guid = "abaddon.stardragon";
-        public const string Version = "1.1.1";
+        public const string Version = "1.1.2";
 
         /// <summary>Ids novos (fora da lista do jogo). Numeros altos para nao colidir com armas futuras.</summary>
         public static readonly WeaponType Fang = (WeaponType)77001;
@@ -32,7 +32,7 @@ namespace StarDragon
         internal ConfigEntry<bool> Enabled, ShowHud, TintAura, ArmorOn, TickDamageOn;
         internal ConfigEntry<bool> BloodlineHp, AstroOn, SarabandeOn, GrooveOn;
         internal ConfigEntry<bool> NoxInstall, NoxFirstLevel, BreathOn, NoxPullOn, NestOn;
-        internal ConfigEntry<float> NestEggInterval, NestHatchTime, NestDuration, NestPupDamage;
+        internal ConfigEntry<float> NestEggInterval, NestHatchTime, NestDuration, NestPupDamage, NestPupSpeed;
         internal ConfigEntry<int> NestLimit;
         internal ConfigEntry<int> Rarity;
         internal ConfigEntry<float> StacksFor60, ArmorStep, ArmorMax, TickDamageMul;
@@ -124,8 +124,8 @@ namespace StarDragon
                 "Com o Pentagrama, cada disparo puxa os inimigos do mapa inteiro. Só vale com uma das duas armas evoluída: o Olho do Dragão Estelar ou a Lua Deslumbrante.\n" +
                 "With the Pentagram, every cast pulls in the enemies of the whole map. Only works once either weapon is evolved: the Star Dragon Eye or Gorgeous Moon.");
             NestOn = Config.Bind("AstrelionNox", "Ninho", true,
-                "Bota ovos que chocam filhotes dormindo, com o mesmo campo do Dente. Eles guardam as gemas de experiência até você passar por eles.\n" +
-                "Lays eggs that hatch into sleeping hatchlings with the same field as the Fang. They hold experience gems until you walk by.");
+                "Bota ovos que chocam filhotes dormindo, com o mesmo campo do Dente. Eles guardam gemas e moedas até você passar por eles.\n" +
+                "Lays eggs that hatch into sleeping hatchlings with the same field as the Fang. They hold gems and coins until you walk by.");
             NestEggInterval = Config.Bind("AstrelionNox", "IntervaloOvos", 90f,
                 "Segundos entre um ovo e outro (o primeiro cai aos 30 segundos de partida).\n" +
                 "Seconds between eggs (the first one is laid 30 seconds into the run).");
@@ -138,6 +138,9 @@ namespace StarDragon
             NestPupDamage = Config.Bind("AstrelionNox", "DanoFilhotes", 5f,
                 "Dano mínimo por segundo no campo dos filhotes, +1 por nível do Dente (o Olho conta como nível 10). Vale o maior entre esse e a % de execução.\n" +
                 "Minimum damage per second in the hatchlings' fields, +1 per Fang level (the Eye counts as level 10). The higher of this and the execution % applies.");
+            NestPupSpeed = Config.Bind("AstrelionNox", "VelocidadeFilhotes", 1.1f,
+                "Os filhotes voam dormindo atrás do Astrelion na velocidade dos inimigos vezes este valor (1,1 = 10% mais rápido; 0 = ficam parados).\n" +
+                "Hatchlings fly after Astrelion while asleep at the enemies' speed times this value (1.1 = 10% faster; 0 = they stay put).");
             NestLimit = Config.Bind("AstrelionNox", "LimiteFilhotes", 2,
                 "Quantos filhotes cabem no mapa (+1 com o Olho do Dragão Estelar, até 3).\n" +
                 "How many hatchlings fit on the map (+1 with the Star Dragon Eye, up to 3).");

@@ -208,7 +208,8 @@ namespace StarDragon
         public static void Reset() { _looks.Clear(); }
 
         /// <summary>Desenha os Dentes que orbitam o Olho (ícone girando + anel do campo). centers null = esconde.</summary>
-        public static void Satellites(SpriteRenderer garlic, Vector3[] centers, float r, float dt)
+        /// <param name="eggs">Astrelion Nox: no lugar dos Dentes-cometa, ovos brilhantes girando em volta dele.</param>
+        public static void Satellites(SpriteRenderer garlic, Vector3[] centers, float r, float dt, bool eggs = false)
         {
             if (garlic == null || !_looks.TryGetValue(garlic.Pointer, out var lk) || lk.Main == null || lk.Main.WasCollected)
             {
@@ -241,9 +242,25 @@ namespace StarDragon
                 var c = centers[i];
                 var fr = lk.SatFangR[i];
                 var comet = Art.Comet;
-                var want = comet ?? Injector.FangSprite;
+                var egg = eggs ? Nest.EggSprite : null;
+                var want = egg ?? comet ?? Injector.FangSprite;
                 if (want != null && fr.sprite != want) fr.sprite = want;
                 f.transform.position = c;
+                if (egg != null && fr.sprite == egg)
+                {
+                    // ovo do Astrelion: menor que o do ninho, balançando e com brilho azul pulsando
+                    FitWorld(f.transform, fr, r * 0.42f);
+                    float bob = Mathf.Sin(t * 4f + i * 2.1f);
+                    f.transform.position = c + new Vector3(0, bob * r * 0.06f, 0);
+                    f.transform.rotation = Quaternion.Euler(0, 0, bob * 12f);
+                    float gl = 0.5f + 0.5f * Mathf.Sin(t * 5f + i * 1.7f);
+                    fr.color = new Color(0.62f + 0.18f * gl, 0.82f + 0.12f * gl, 1f, 1f);
+                    Fit(g.transform, lk.SatRingR[i], garlic, r);
+                    g.transform.position = c;
+                    g.transform.rotation = Quaternion.Euler(0, 0, lk.SatSpin * 1.5f);
+                    lk.SatRingR[i].color = Tint(new Color(0.55f, 0.8f, 1f), 0.45f + 0.3f * gl);
+                    continue;
+                }
                 if (comet != null && fr.sprite == comet)
                 {
                     // cometa: a cabeça aponta para onde ele vai e a cauda fica para trás na órbita

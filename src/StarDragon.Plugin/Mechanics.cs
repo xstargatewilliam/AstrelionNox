@@ -324,7 +324,7 @@ namespace StarDragon
                     o.Fields.Add(new Field { O = o, C = c, R = satR, Pull = pull * p.SatPull.Value, Sat = true });
                 }
             }
-            if (o.Rend != null && P.TintAura.Value) Aura.Satellites(o.Rend, sats, satR, Time.deltaTime);
+            if (o.Rend != null && P.TintAura.Value) Aura.Satellites(o.Rend, sats, satR, Time.deltaTime, Nox.Is(o.Player));
             // filhotes do Astrelion Nox: o mesmo campo principal, com outro centro
             _pupTmp.Clear();
             Nest.PupFields(o.Player, _pupTmp);
